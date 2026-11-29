@@ -1097,12 +1097,38 @@ if (typeof document !== 'undefined') (() => {
     const c = store.get(cacheKey, null);
     return c ? { status: 'ok', resp: c } : { status: 'none' };
   }
+  /* Cópia enxuta do envelope SÓ para o cache local (correção
+     v2.6.10, o "mesmo erro do Recibos"): o backup do Recibos carrega
+     a FOTO de cada recibo em base64 (~450 KB por item; o envelope
+     inteiro passa de 3,8 MB) e o localStorage do aparelho não
+     segura isso — a gravação estourava a cota e falhava EM SILÊNCIO
+     (o store.set engole o erro), então o cache nunca era salvo.
+     Resultado: ao sair e entrar, os valores finais (totais do
+     Recibos, "Saiu"/"Sobra" do Painel) não ficavam — a Central
+     pintava sem eles e "puxava de novo" até a leitura da nuvem
+     terminar, toda abertura. A Central nunca usa foto nem texto
+     longo (recItems só lê type/date/store/amount/dueDate/paid; a
+     maior string legítima dos outros backups tem ~300 caracteres),
+     então o cache guarda o envelope sem as strings longas — os
+     números são exatamente os mesmos. Na sessão atual, a
+     renderização usa a resposta cheia; o enxuto é só o que fica
+     gravado para a próxima abertura pintar igual, na hora. */
+  function slimForCache(v) {
+    if (typeof v === 'string') return v.length > 2048 ? '' : v;
+    if (Array.isArray(v)) return v.map(slimForCache);
+    if (v && typeof v === 'object') {
+      const o = {};
+      Object.keys(v).forEach((k) => { o[k] = slimForCache(v[k]); });
+      return o;
+    }
+    return v;
+  }
   async function syncApp(app, status) {
     const cacheKey = CACHE_KEYS[app];
     if (!hasConn(app)) { status[app] = cachedState(cacheKey); if (status[app].status === 'none') status[app] = { status: 'none' }; return; }
     try {
       const resp = await fetchBridge(conn(app));
-      store.set(cacheKey, resp);
+      store.set(cacheKey, slimForCache(resp));
       status[app] = { status: 'ok', resp };
     } catch (e) {
       const c = store.get(cacheKey, null);
