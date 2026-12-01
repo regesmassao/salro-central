@@ -335,10 +335,18 @@ const SalroCalc = (() => {
         source: 'wise'
       }));
   }
-  function mergeRemessas(diary, transfers) {
+  function mergeRemessas(diary, transfers, activities) {
     const wise = wiseCompleted(transfers);
     const wiseKeys = {};
     wise.forEach((w) => { wiseKeys[w.date + '|' + w.jpy] = true; });
+    /* Ponte v2 (extrato completo): um lançamento manual que casa
+       com QUALQUER movimento real da Wise (envio, adição de saldo,
+       gasto) pela mesma chave data+¥ é o mesmo movimento — some da
+       lista juntada e continua guardado no diário. É a reconciliação
+       da adição de ¥ 20.000 de 29/11/2026, lançada à mão por ele:
+       quando ela aparece nas atividades como "dinheiro adicionado",
+       a anotação manual não conta duas vezes. */
+    wiseActivities(activities).forEach((a) => { wiseKeys[a.date + '|' + Math.abs(a.jpy)] = true; });
     const manual = (Array.isArray(diary) ? diary : [])
       .filter((r) => r && typeof r.date === 'string' && isFinite(Number(r.jpy)) && isFinite(Number(r.brl)))
       .filter((r) => !wiseKeys[r.date + '|' + Number(r.jpy)])
@@ -354,25 +362,73 @@ const SalroCalc = (() => {
     };
   }
 
+  /* ---- Wise: extrato completo (ponte v2, ação "atividades") ----
+     A ponte devolve os movimentos JPY já classificados:
+     {id, date, kind, jpy, title, status} — kind: 'envio' (ao
+     Brasil), 'adicao' (dinheiro adicionado ao saldo), 'gasto'
+     (cartão/online), 'taxa', 'outro'; jpy COM SINAL (adicao > 0;
+     envio/gasto/taxa < 0). Só entram os CONCLUÍDOS. Sem a ponte
+     atualizada, a lista é null e esta camada fica desligada —
+     tudo o resto funciona como na v2.6.10. */
+  const WISE_KINDS = { envio: 1, adicao: 1, gasto: 1, taxa: 1, outro: 1 };
+  function wiseActivities(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((a) => a && typeof a.date === 'string' && isFinite(Number(a.jpy)) && WISE_KINDS[a.kind] === 1)
+      .filter((a) => !a.status || String(a.status).toUpperCase() === 'COMPLETED')
+      .map((a) => ({
+        id: 'act-' + (a.id || ''), date: a.date, kind: a.kind, jpy: Number(a.jpy),
+        title: typeof a.title === 'string' ? a.title : ''
+      }))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+  /* Envio ao Brasil no mês: vem da lista de transferências (ação
+     "remessas", a fonte exata, com o R$ de cada envio). */
+  function wiseRemessasMes(transfers, ym) {
+    return wiseCompleted(transfers)
+      .filter((t) => t.date.slice(0, 7) === ym)
+      .reduce((s, t) => s + t.jpy, 0);
+  }
+  /* Dinheiro adicionado no mês (extrato): o top-up bancado pelo
+     Yucho sai da conta dele igual a um envio. */
+  function wiseAdicoesMes(activities, ym) {
+    return wiseActivities(activities)
+      .filter((a) => a.kind === 'adicao' && a.jpy > 0 && a.date.slice(0, 7) === ym)
+      .reduce((s, a) => s + a.jpy, 0);
+  }
+  /* O que abate da estimativa do Banco dele no mês: envios +
+     adições. Gasto online NÃO abate de novo (sai do saldo Wise,
+     não do Yucho); taxa idem (já está dentro do valor do envio). */
+  function wiseDebitoMes(transfers, activities, ym) {
+    const remessas = wiseRemessasMes(transfers, ym);
+    const adicoes = wiseAdicoesMes(activities, ym);
+    return { remessas, adicoes, total: remessas + adicoes, hasActs: Array.isArray(activities) };
+  }
+
   /* ---- Banco (Yucho): estimativa de saldo por pessoa ----
      Contas SEPARADAS: o salário de cada um cai só na conta dele,
      então a estimativa é por pessoa, nunca do casal. Estimativa
      do mês de UMA pessoa = líquido DELA no mês − saques em
-     dinheiro DELA no mês (lançados à mão na Central). saquesPessoa
+     dinheiro DELA no mês (lançados à mão na Central) − Wise do
+     mês DELA (wiseDebito, só de quem tem a conta Wise). saquesPessoa
      são os lançamentos daquela pessoa (de qualquer mês); aqui
      filtra pelo mês ym. A lista volta da mais recente para a
      mais antiga, pronta para mostrar. Sem líquido (mês sem
      cálculo no app Salário), a estimativa é null — não inventa. */
-  function bancoEstimativa(liquidoPessoa, saquesPessoa, ym) {
+  function bancoEstimativa(liquidoPessoa, saquesPessoa, ym, wiseDebito) {
     const list = (Array.isArray(saquesPessoa) ? saquesPessoa : [])
       .filter((s) => s && typeof s.date === 'string' && s.date.slice(0, 7) === ym && isFinite(Number(s.amount)))
       .map((s) => ({ id: s.id, date: s.date, amount: Number(s.amount) }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     const totalSaques = list.reduce((s, x) => s + x.amount, 0);
     const liquido = liquidoPessoa == null || !isFinite(Number(liquidoPessoa)) ? null : Number(liquidoPessoa);
+    /* Wise do mês (só da pessoa dona da conta Wise — o chamador
+       passa 0 para os demais): envios + adições abatem igual a
+       saque, porque o dinheiro saiu do Yucho dele. */
+    const wise = Math.max(0, Number(wiseDebito) || 0);
     return {
-      ym, liquido, saques: list, totalSaques, nSaques: list.length,
-      estimativa: liquido != null ? liquido - totalSaques : null
+      ym, liquido, saques: list, totalSaques, nSaques: list.length, wiseDebito: wise,
+      estimativa: liquido != null ? liquido - totalSaques - wise : null
     };
   }
 
@@ -496,6 +552,198 @@ const SalroCalc = (() => {
     return { ym, year, yen, brl };
   }
 
+  /* ---- Comprovantes do Brasil (R$): leitura e casamento ----
+     O comprovante de pagamento de uma conta/cartão do Brasil
+     (boleto pago no app do banco) traz: favorecido, emissor,
+     valor em R$, vencimento e a data do pagamento. A leitura
+     abaixo entende o TEXTO do comprovante (colado pelo dono ou
+     vindo de OCR) e extrai esses campos; o que não der pra ler
+     com segurança fica vazio — nunca inventado. O casamento
+     procura o item ABERTO do checklist que é aquela conta:
+     mesmo vencimento (+3) e nome parecido (+2; item sem data
+     ganha +1, porque não contradiz). Só sugere com 3+ pontos. */
+  const COMP_MESES = { JAN: '01', FEV: '02', MAR: '03', ABR: '04', MAI: '05', JUN: '06', JUL: '07', AGO: '08', SET: '09', OUT: '10', NOV: '11', DEZ: '12' };
+  function compDataExtensa(s) { // "05 DEZ 2026" → "2026-12-05"
+    const m = /(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/.exec(s || '');
+    if (!m) return null;
+    const mm = COMP_MESES[m[2].toUpperCase().slice(0, 3)];
+    if (!mm) return null;
+    return m[3] + '-' + mm + '-' + String(m[1]).padStart(2, '0');
+  }
+  function compDataBarra(s) { // "05/12/2026" → "2026-12-05"
+    const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s || '');
+    return m ? m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') : null;
+  }
+  function parseComprovanteText(text) {
+    const out = { favorecido: '', emissor: '', valorBrl: null, vencimento: null, pagoEm: null };
+    if (typeof text !== 'string' || !text.trim()) return out;
+    const lines = text.split(/\r?\n/).map((l) => l.trim());
+    const valorM = /R\$\s*([\d.]+,\d{2})/.exec(text);
+    if (valorM) { const v = Number(valorM[1].replace(/\./g, '').replace(',', '.')); if (isFinite(v)) out.valorBrl = v; }
+    const grab = (re) => { // valor depois do rótulo, na mesma linha ou na seguinte
+      for (let i = 0; i < lines.length; i++) {
+        const m = re.exec(lines[i]);
+        if (m) {
+          const rest = lines[i].slice(m.index + m[0].length).replace(/^[:\-–—]\s*/, '').trim();
+          if (rest) return rest;
+          for (let j = i + 1; j < lines.length; j++) if (lines[j]) return lines[j];
+          return '';
+        }
+      }
+      return '';
+    };
+    out.favorecido = grab(/favorecido/i);
+    out.emissor = grab(/emissor/i);
+    const vencTxt = grab(/vencimento/i);
+    out.vencimento = compDataExtensa(vencTxt) || compDataBarra(vencTxt);
+    const pagTxt = grab(/data do pagamento|data de pagamento|pago em/i);
+    out.pagoEm = compDataExtensa(pagTxt) || compDataBarra(pagTxt);
+    if (!out.pagoEm) {
+      // comprovantes de app (ex.: Nubank) trazem a data do pagamento
+      // no cabeçalho, por extenso — a primeira data que não seja o
+      // próprio vencimento é o pagamento
+      const head = compDataExtensa(text);
+      if (head && head !== out.vencimento) out.pagoEm = head;
+    }
+    return out;
+  }
+  function compNorm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+  function matchComprovante(comp, items) {
+    if (!comp || !Array.isArray(items)) return null;
+    const toks = [];
+    [comp.favorecido, comp.emissor].forEach((s) => {
+      compNorm(s).split(/[^a-z0-9]+/).forEach((w) => { if (w.length >= 4 && toks.indexOf(w) < 0) toks.push(w); });
+    });
+    let best = null;
+    items.filter((it) => it && !it.done && typeof it.text === 'string').forEach((it) => {
+      let score = 0;
+      const reasons = [];
+      if (comp.vencimento && it.due && it.due === comp.vencimento) { score += 3; reasons.push('mesmo vencimento'); }
+      const hit = toks.find((tk) => compNorm(it.text).indexOf(tk) >= 0);
+      if (hit) {
+        score += 2; reasons.push('nome parecido ("' + hit + '")');
+        if (!it.due) { score += 1; reasons.push('item sem data'); }
+      }
+      if (score > 0 && (!best || score > best.score)) best = { id: it.id, text: it.text, due: it.due || null, score, reasons };
+    });
+    return best && best.score >= 3 ? best : null;
+  }
+
+  /* ---- Exportar Excel (.xlsx): dados e arquivo ----
+     excelData monta as planilhas a partir do que a Central lê;
+     ¥ e R$ NUNCA na mesma coluna nem no mesmo total (regra dele,
+     2026-11-29): planilhas separadas por moeda e, nas Remessas,
+     colunas separadas (enviado ¥ × recebido R$). buildXlsx gera
+     o arquivo no aparelho: ZIP sem compressão (store) + XML das
+     planilhas, sem biblioteca externa. */
+  function excelData(opts) {
+    const o = opts || {};
+    const now = o.now || new Date();
+    const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+    const sheets = [];
+    const salRows = [['Mês', 'Funcionário', 'Bruto (¥)', 'Líquido (¥)']];
+    if (o.salInner) {
+      for (let i = 11; i >= 0; i--) {
+        const ym = ymShift(ymOf(now), -i);
+        msjMonthYm(o.salInner, ym).employees.forEach((e) => {
+          if (e.hasSnap) salRows.push([ymLabel(ym), e.name, e.gross, e.net]);
+        });
+      }
+    }
+    sheets.push({ name: 'Salário ¥', rows: salRows });
+    const recRows = [['Data', 'Tipo', 'Loja / conta', 'Valor (¥)', 'Vencimento', 'Paga']];
+    recItems(o.recData).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+      .forEach((it) => recRows.push([it.date, it.type, it.store, it.amount, it.dueDate || '', it.type === 'conta' ? (it.paid ? 'sim' : 'não') : '']));
+    sheets.push({ name: 'Recibos ¥', rows: recRows });
+    const remRows = [['Data', 'Origem', 'Enviado (¥)', 'Recebido (R$)']];
+    let tJ = 0, tB = 0;
+    (Array.isArray(o.remessas) ? o.remessas : []).forEach((r) => {
+      remRows.push([r.date, r.source === 'wise' ? 'Wise' : 'manual', r.jpy, round2(r.brl)]);
+      tJ += r.jpy; tB += r.brl;
+    });
+    if (remRows.length > 1) remRows.push(['Total', '', tJ, round2(tB)]);
+    sheets.push({ name: 'Remessas', rows: remRows });
+    const irRows = [['Classe', 'Custo (R$)']];
+    if (o.irData) {
+      const s = irSummary(o.irData);
+      s.byClass.forEach((c) => irRows.push([c.label, round2(c.value)]));
+      irRows.push(['Total a custo (R$)', round2(s.totalCost)]);
+      irRows.push(['Proventos · últimos 12 meses (R$)', round2(s.total12)]);
+      if (s.market != null) irRows.push(['Valor de mercado (R$)', round2(s.market)]);
+    }
+    sheets.push({ name: 'Investimentos R$', rows: irRows });
+    const venRows = [['Período', 'Vendas', 'Bruto (R$)', 'Líquido da plataforma (R$)', 'Lucro (R$)']];
+    const vs = o.venData ? vendasSummary(o.venData) : null;
+    if (vs && vs.hasResumo) {
+      venRows.push(['Mês', vs.mes.qtd, round2(vs.mes.bruto), round2(vs.mes.liquido), round2(vs.mes.lucro)]);
+      venRows.push(['Total', vs.totais.qtd, round2(vs.totais.bruto), '', round2(vs.totais.lucro)]);
+    }
+    sheets.push({ name: 'Vendas R$', rows: venRows });
+    const compRows = [['Pago em', 'Favorecido', 'Emissor', 'Valor (R$)', 'Vencimento']];
+    (Array.isArray(o.comprovantes) ? o.comprovantes : []).forEach((c) => {
+      compRows.push([c.pagoEm || '', c.favorecido || '', c.emissor || '', c.valorBrl != null ? round2(c.valorBrl) : '', c.vencimento || '']);
+    });
+    sheets.push({ name: 'Comprovantes R$', rows: compRows });
+    return sheets;
+  }
+  function buildXlsx(sheets) {
+    const escX = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const colRef = (i) => { let s = ''; let n = i + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+    const sheetXml = (rows) => {
+      const body = rows.map((row, ri) => '<row r="' + (ri + 1) + '">' + row.map((cell, ci) => {
+        const ref = colRef(ci) + (ri + 1);
+        if (typeof cell === 'number' && isFinite(cell)) return '<c r="' + ref + '"><v>' + cell + '</v></c>';
+        if (cell === '' || cell == null) return '<c r="' + ref + '"/>';
+        return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escX(cell) + '</t></is></c>';
+      }).join('') + '</row>').join('');
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + body + '</sheetData></worksheet>';
+    };
+    const names = sheets.map((s, i) => s.name || ('Planilha ' + (i + 1)));
+    const files = [
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + names.map((n, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' },
+      { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + names.map((n, i) => '<sheet name="' + escX(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + names.map((n, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '</Relationships>' }
+    ];
+    sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXml(s.rows || []) }));
+    const enc = new TextEncoder();
+    if (!buildXlsx._crc) {
+      const t = [];
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+      buildXlsx._crc = t;
+    }
+    const crcTable = buildXlsx._crc;
+    const crc32 = (bytes) => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const u16 = (v) => [v & 0xFF, (v >>> 8) & 0xFF];
+    const u32 = (v) => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    files.forEach((f) => {
+      const nameB = enc.encode(f.name);
+      const dataB = enc.encode(f.data);
+      const crc = crc32(dataB);
+      const local = new Uint8Array([].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(dataB.length), u32(dataB.length), u16(nameB.length), u16(0)));
+      chunks.push(local, nameB, dataB);
+      central.push({ nameB, crc, size: dataB.length, offset });
+      offset += local.length + nameB.length + dataB.length;
+    });
+    let cdSize = 0;
+    central.forEach((c) => {
+      const rec = new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c.crc), u32(c.size), u32(c.size), u16(c.nameB.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.offset)));
+      chunks.push(rec, c.nameB);
+      cdSize += rec.length + c.nameB.length;
+    });
+    chunks.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(cdSize), u32(offset), u16(0))));
+    const total = chunks.reduce((s, c) => s + c.length, 0);
+    const out = new Uint8Array(total);
+    let p = 0;
+    chunks.forEach((c) => { out.set(c, p); p += c.length; });
+    return out;
+  }
+
   /* ---- Salro Link: texto de conexão que o dono cola no assistente dele ---- */
   const LINK_APPS = {
     sal: { nome: 'Salro Salário', dica: 'Os dados são um despejo das chaves internas do app (prefixo msj-); os meses fechados ficam nas chaves msj-v4-3-months-AAAA-MM e os dias nas chaves msj-v4-2-days-AAAA-MM-DD.' },
@@ -548,7 +796,7 @@ const SalroCalc = (() => {
     ].join('\n');
   }
 
-  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa };
+  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, excelData, buildXlsx };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SalroCalc;
@@ -565,7 +813,7 @@ if (typeof document !== 'undefined') (() => {
     cacheSal: 'central-cache-salario', cacheIr: 'central-cache-ir', cacheRec: 'central-cache-recibos',
     cacheVen: 'central-cache-vendas', cacheWise: 'central-wise',
     checklist: 'central-checklist', demo: 'central-demo', remessas: 'central-remessas',
-    saques: 'central-saques'
+    saques: 'central-saques', comprovantes: 'central-comprovantes'
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -1172,7 +1420,26 @@ if (typeof document !== 'undefined') (() => {
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       if (!j || j.ok === false || !Array.isArray(j.transfers)) throw new Error((j && j.error) || 'resposta inválida');
-      store.set(LS.cacheWise, { syncedAt: new Date().toISOString(), updatedAt: j.updatedAt || null, transfers: j.transfers });
+      /* Ponte v2: tenta o extrato completo (ação "atividades").
+         Ponte antiga responde "acao_desconhecida" e token sem
+         escopo responde "wise_atividades_...": nos dois casos a
+         camada do extrato fica DESLIGADA (activities: null) e o
+         resto segue igual. Falha passageira mantém o último
+         extrato bom que já estava em cache. */
+      const prev = store.get(LS.cacheWise, null);
+      let acts = prev && Array.isArray(prev.activities) ? prev.activities : null;
+      let actsErr = prev && prev.actsError ? prev.actsError : null;
+      try {
+        const r2 = await fetch(c.url + sep + 'key=' + encodeURIComponent(c.key) + '&action=atividades');
+        if (!r2.ok) throw new Error('http ' + r2.status);
+        const j2 = await r2.json();
+        if (j2 && j2.ok && Array.isArray(j2.activities)) { acts = j2.activities; actsErr = null; }
+        else actsErr = (j2 && j2.error) || 'resposta inválida';
+      } catch (e2) { /* rede: mantém o cache anterior */ }
+      store.set(LS.cacheWise, {
+        syncedAt: new Date().toISOString(), updatedAt: j.updatedAt || null, transfers: j.transfers,
+        activities: acts, actsError: actsErr
+      });
       window.__centralWiseError = false;
     } catch (e) {
       window.__centralWiseError = true;
@@ -1180,6 +1447,7 @@ if (typeof document !== 'undefined') (() => {
     renderRemessas();
     renderHoje();
     renderVida();
+    renderBanco();
     renderSyncPill(lastEff || {});
   }
   let lastEff = null;
@@ -1206,7 +1474,16 @@ if (typeof document !== 'undefined') (() => {
     $('demoBanner').hidden = !isDemo();
     $('demoToggle').textContent = isDemo() ? 'Sair do modo demonstração' : 'Ver modo demonstração';
   }
+  let lastSyncAt = 0;
+  let syncingNow = false;
   async function syncAll(manual) {
+    if (syncingNow) return;
+    syncingNow = true;
+    lastSyncAt = Date.now();
+    try { await syncAllInner(manual); } catch (e) { /* um erro não trava os próximos syncs */ }
+    syncingNow = false;
+  }
+  async function syncAllInner(manual) {
     const statusEl = $('connStatus');
     if (manual) statusEl.textContent = 'Sincronizando…';
     const status = {};
@@ -1223,6 +1500,14 @@ if (typeof document !== 'undefined') (() => {
       statusEl.innerHTML = parts.join(' · ');
     }
     window.__centralStatus = status;
+  }
+  /* Auto-atualização (padrão aprovado no Recibos v1.23 e no
+     Salário V6.1.6): ao abrir, o syncAll já roda; ao VOLTAR pro
+     app (aba/tela de novo visível ou foco na janela), recarrega
+     as fontes em silêncio — no máximo uma vez por minuto. Os
+     botões manuais de sincronizar continuam funcionando. */
+  function maybeResync() {
+    if (Date.now() - lastSyncAt > 60000) syncAll(false);
   }
 
   /* ---------- Checklist ---------- */
@@ -1394,7 +1679,7 @@ if (typeof document !== 'undefined') (() => {
     } else yh += vidaNotice('🧾 Recibos', recEff, 'Recibos');
     if (m.sobraPct != null) {
       yh += '<div class="glass-card kpi-card"><div class="kpi-label">✦ Sobra · ' + m.label + ' (¥)</div>' +
-        '<div class="kpi-value' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + '</div>' +
+        '<div class="kpi-value hero' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + '</div>' +
         '<div class="kpi-sub">sobra de <strong class="' + C.moneyClass(m.sobraPct, 'total') + '">' + C.fmtPctPlain(m.sobraPct) + '</strong> do líquido do mês — a métrica para fazer subir, mês a mês 📈</div></div>';
     }
     if (p.yen.serie.some((x) => x.sobraPct != null)) {
@@ -1467,6 +1752,15 @@ if (typeof document !== 'undefined') (() => {
         bh += '<div class="glass-card"><h3 class="card-title">💰 Vendas (R$)</h3><div class="bill-row"><span class="bill-name">Bruto total · ' + ven.qtdTotal + (ven.qtdTotal === 1 ? ' venda' : ' vendas') + '</span><span class="bill-meta">' + C.fmtBRL(ven.brutoTotal) + '</span></div><p class="fineprint">O detalhamento (taxas, líquido e lucro) vem do resumo que o app Vendas calcula.</p></div>';
       }
     } else bh += vidaNotice('💰 Vendas', venSt, 'Vendas');
+    const compsVida = loadComprovantes();
+    if (compsVida.length) {
+      const mesAtual = compsVida.filter((c) => String(c.pagoEm || '').slice(0, 7) === p.ym);
+      const totMes = mesAtual.reduce((s, c) => s + (Number(c.valorBrl) || 0), 0);
+      bh += '<div class="glass-card"><h3 class="card-title">🧾 Comprovantes do Brasil (R$)</h3>' +
+        '<div class="bill-row"><span class="bill-name">Contas pagas no mês</span><span class="bill-meta' + mCls(totMes, 'out') + '">' + C.fmtBRL(totMes) + ' · ' + mesAtual.length + (mesAtual.length === 1 ? ' comprovante' : ' comprovantes') + '</span></div>' +
+        '<div class="bill-row"><span class="bill-name">Guardados no total</span><span class="bill-meta">' + compsVida.length + (compsVida.length === 1 ? ' comprovante' : ' comprovantes') + '</span></div>' +
+        '<p class="fineprint">Pagamentos das contas do Brasil guardados como evidência na folha do Checklist. R$ separado dos ¥, como sempre.</p></div>';
+    }
     brlBox.innerHTML = bh || '<div class="glass-card"><p class="chart-empty">Sem dados do Brasil ainda — configure as pontes em ⚙️ Conexões.</p></div>';
 
     /* ----- pill de sobra no CENTRO do mapa, junto da árvore Salro
@@ -1542,8 +1836,17 @@ if (typeof document !== 'undefined') (() => {
     const c = store.get(LS.cacheWise, null);
     return c && Array.isArray(c.transfers) ? c.transfers : [];
   }
+  /* Extrato completo da Wise (ponte v2): null = camada desligada
+     (ponte antiga ou token sem escopo); lista = camada ligada. */
+  function loadWiseActivities() {
+    const c = store.get(LS.cacheWise, null);
+    return c && Array.isArray(c.activities) ? c.activities : null;
+  }
   function mergedRemessas() {
-    return SalroCalc.mergeRemessas(loadRemessas(), loadWiseTransfers());
+    return SalroCalc.mergeRemessas(loadRemessas(), loadWiseTransfers(), loadWiseActivities());
+  }
+  function wiseDebitoAtual(ym) {
+    return SalroCalc.wiseDebitoMes(loadWiseTransfers(), loadWiseActivities(), ym);
   }
   function saveRemessas(list) { store.set(LS.remessas, list); renderRemessas(); renderHoje(); renderVida(); }
   function fmtJpyCompact(v) {
@@ -1555,7 +1858,12 @@ if (typeof document !== 'undefined') (() => {
     if (!ul || !box || !pill) return;
     const merged = mergedRemessas();
     const list = merged.list;
-    if (!list.length) {
+    /* Diário classificado do extrato (ponte v2): adição, gasto e
+       taxa aparecem na lista; os envios já estão na lista de
+       remessas (fonte exata, com o R$), então não repetem aqui. */
+    const acts = SalroCalc.wiseActivities(loadWiseActivities())
+      .filter((a) => a.kind === 'adicao' || a.kind === 'gasto' || a.kind === 'taxa');
+    if (!list.length && !acts.length) {
       box.innerHTML = '<p class="chart-empty">Nenhuma remessa anotada ainda.</p>';
       ul.innerHTML = '';
       pill.textContent = '—';
@@ -1563,25 +1871,97 @@ if (typeof document !== 'undefined') (() => {
     }
     const tj = merged.totalJpy, tb = merged.totalBrl;
     const taxa = tj > 0 ? (tb / tj * 1000) : 0;
+    const totAdicao = acts.filter((a) => a.kind === 'adicao').reduce((s, a) => s + a.jpy, 0);
+    const totGasto = acts.filter((a) => a.kind === 'gasto').reduce((s, a) => s - a.jpy, 0);
     box.innerHTML =
-      '<div class="bill-row"><span class="bill-name">Total enviado</span><span class="bill-meta">' + SalroCalc.fmtJPY(tj) + '</span></div>' +
-      '<div class="bill-row"><span class="bill-name">Total recebido</span><span class="bill-meta">' + SalroCalc.fmtBRL(tb) + '</span></div>' +
-      '<div class="bill-row"><span class="bill-name">Taxa média efetiva</span><span class="bill-meta">R$ ' + taxa.toFixed(2).replace('.', ',') + ' por ¥ 1.000</span></div>' +
-      (merged.wiseCount > 0
-        ? '<div class="bill-row"><span class="bill-name">↳ via Wise (automático)</span><span class="bill-meta">' + merged.wiseCount + (merged.wiseCount === 1 ? ' remessa' : ' remessas') + '</span></div>'
+      (list.length
+        ? '<div class="bill-row"><span class="bill-name">Total enviado</span><span class="bill-meta">' + SalroCalc.fmtJPY(tj) + '</span></div>' +
+          '<div class="bill-row"><span class="bill-name">Total recebido</span><span class="bill-meta">' + SalroCalc.fmtBRL(tb) + '</span></div>' +
+          '<div class="bill-row"><span class="bill-name">Taxa média efetiva</span><span class="bill-meta">R$ ' + taxa.toFixed(2).replace('.', ',') + ' por ¥ 1.000</span></div>' +
+          (merged.wiseCount > 0
+            ? '<div class="bill-row"><span class="bill-name">↳ via Wise (automático)</span><span class="bill-meta">' + merged.wiseCount + (merged.wiseCount === 1 ? ' remessa' : ' remessas') + '</span></div>'
+            : '')
+        : '') +
+      (totAdicao > 0
+        ? '<div class="bill-row"><span class="bill-name">↳ dinheiro adicionado na Wise</span><span class="bill-meta">' + SalroCalc.fmtJPY(totAdicao) + '</span></div>'
+        : '') +
+      (totGasto > 0
+        ? '<div class="bill-row"><span class="bill-name">↳ gasto online (Wise)</span><span class="bill-meta' + mCls(totGasto, 'out') + '">' + SalroCalc.fmtJPY(totGasto) + '</span></div>'
         : '');
-    ul.innerHTML = list.map((r) => {
-      const t = Number(r.jpy) > 0 ? (Number(r.brl) / Number(r.jpy) * 1000) : 0;
+    const rows = [];
+    list.forEach((r) => rows.push({ date: r.date, rem: r }));
+    acts.forEach((a) => rows.push({ date: a.date, act: a }));
+    rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    ul.innerHTML = rows.map((row) => {
+      if (row.rem) {
+        const r = row.rem;
+        const t = Number(r.jpy) > 0 ? (Number(r.brl) / Number(r.jpy) * 1000) : 0;
+        return '<li class="check-item"><div class="check-body"><div class="check-text"></div>' +
+          '<div class="check-due">' + SalroCalc.fmtJPY(r.jpy) + ' → ' + SalroCalc.fmtBRL(r.brl) + ' · R$ ' + t.toFixed(2).replace('.', ',') + '/¥1.000' + (r.source === 'wise' ? ' · Wise' : '') + '</div></div>' +
+          (r.source === 'manual'
+            ? '<button type="button" class="check-del" data-rem-del="' + r.id + '" aria-label="Apagar remessa">✕</button>'
+            : '') + '</li>';
+      }
+      const a = row.act;
+      if (a.kind === 'adicao') {
+        return '<li class="check-item"><div class="check-body"><div class="check-text"></div>' +
+          '<div class="check-due">' + SalroCalc.fmtJPY(a.jpy) + ' · dinheiro adicionado · Wise</div></div></li>';
+      }
+      const label = a.kind === 'taxa' ? 'taxa · Wise' : 'gasto online · Wise';
+      const title = a.kind === 'gasto' && a.title ? ' · ' + escHtml(a.title) : '';
       return '<li class="check-item"><div class="check-body"><div class="check-text"></div>' +
-        '<div class="check-due">' + SalroCalc.fmtJPY(r.jpy) + ' → ' + SalroCalc.fmtBRL(r.brl) + ' · R$ ' + t.toFixed(2).replace('.', ',') + '/¥1.000' + (r.source === 'wise' ? ' · Wise' : '') + '</div></div>' +
-        (r.source === 'manual'
-          ? '<button type="button" class="check-del" data-rem-del="' + r.id + '" aria-label="Apagar remessa">✕</button>'
-          : '') + '</li>';
+        '<div class="check-due' + mCls(1, 'out') + '">' + SalroCalc.fmtJPY(Math.abs(a.jpy)) + ' · ' + label + title + '</div></div></li>';
     }).join('');
     ul.querySelectorAll('.check-item').forEach((li, i) => {
-      li.querySelector('.check-text').textContent = fmtDateShort(list[i].date);
+      li.querySelector('.check-text').textContent = fmtDateShort(rows[i].date);
     });
-    pill.textContent = fmtJpyCompact(tj);
+    pill.textContent = list.length ? fmtJpyCompact(tj) : '—';
+  }
+
+  /* ---------- Comprovantes do Brasil (R$) ----------
+     Guardados SÓ na Central (central-comprovantes, neste
+     aparelho): foto como evidência + os campos lidos do
+     comprovante (favorecido, emissor, valor R$, vencimento,
+     pago em). Ao guardar, se casar com um item aberto do
+     checklist (SalroCalc.matchComprovante), o item é marcado
+     como pago e o comprovante fica ligado a ele (checkId).
+     R$ nunca mistura com ¥: os comprovantes só aparecem no
+     bloco Brasil do Painel da Vida e na planilha deles. */
+  function loadComprovantes() {
+    const v = store.get(LS.comprovantes, []);
+    return Array.isArray(v) ? v.filter((c) => c && isFinite(Number(c.valorBrl))) : [];
+  }
+  function saveComprovantes(list) { store.set(LS.comprovantes, list); renderComprovantes(); renderVida(); }
+  function renderComprovantes() {
+    const box = $('compList');
+    if (!box) return;
+    const list = loadComprovantes().slice()
+      .sort((a, b) => (String(a.pagoEm || '') < String(b.pagoEm || '') ? 1 : String(a.pagoEm || '') > String(b.pagoEm || '') ? -1 : 0));
+    if (!list.length) {
+      box.innerHTML = '<p class="chart-empty">Nenhum comprovante guardado ainda.</p>';
+      return;
+    }
+    box.innerHTML = '<ul class="check-list">' + list.map((c) =>
+      '<li class="check-item">' +
+      (c.photo ? '<img class="comp-thumb" src="' + c.photo + '" alt="Foto do comprovante">' : '') +
+      '<div class="check-body"><div class="check-text"></div>' +
+      '<div class="check-due">' + SalroCalc.fmtBRL(Number(c.valorBrl)) + ' · pago em ' + fmtDateShort(c.pagoEm) +
+      (c.vencimento ? ' · venc. ' + fmtDateShort(c.vencimento) : '') +
+      (c.checkId ? ' · ✓ marcado no checklist' : '') + '</div></div>' +
+      '<button type="button" class="check-del" data-comp-del="' + c.id + '" aria-label="Apagar comprovante">✕</button></li>'
+    ).join('') + '</ul>';
+    box.querySelectorAll('.check-item').forEach((li, i) => {
+      li.querySelector('.check-text').textContent = list[i].favorecido || list[i].emissor || 'Comprovante';
+    });
+  }
+  function readCompForm() {
+    return {
+      favorecido: $('compFav').value.trim(),
+      emissor: $('compEmissor').value.trim(),
+      valorBrl: Number($('compValor').value) || null,
+      vencimento: $('compVenc').value || null,
+      pagoEm: $('compPago').value || null
+    };
   }
 
   /* ---------- Banco (Yucho): estimativa por pessoa ----------
@@ -1623,7 +2003,12 @@ if (typeof document !== 'undefined') (() => {
     const all = loadSaques();
     let totalEst = 0, anyEst = false, anySaque = false;
     box.innerHTML = m.employees.map((e) => {
-      const est = SalroCalc.bancoEstimativa(e.hasSnap ? e.net : null, all.filter((s) => s.emp === e.id), ym);
+      /* A conta Wise é só do principal: envios + adições do mês
+         abatem SÓ da estimativa dele (wiseDebitoAtual); os demais
+         passam 0 e não mudam. */
+      const isPrincipal = e.id === 'principal';
+      const deb = isPrincipal ? wiseDebitoAtual(ym) : { remessas: 0, adicoes: 0, total: 0, hasActs: false };
+      const est = SalroCalc.bancoEstimativa(e.hasSnap ? e.net : null, all.filter((s) => s.emp === e.id), ym, deb.total);
       if (est.estimativa != null) { totalEst += est.estimativa; anyEst = true; }
       if (est.nSaques > 0) anySaque = true;
       return '<div class="banco-person">' +
@@ -1634,6 +2019,13 @@ if (typeof document !== 'undefined') (() => {
           (est.nSaques > 0
             ? '−' + SalroCalc.fmtJPY(est.totalSaques) + ' · ' + est.nSaques + (est.nSaques === 1 ? ' lançamento' : ' lançamentos')
             : SalroCalc.fmtJPY(0)) + '</span></div>' +
+        (deb.total > 0
+          ? '<div class="bill-row"><span class="bill-name">Wise no mês</span><span class="bill-meta' + mCls(deb.total, 'out') + '">−' + SalroCalc.fmtJPY(deb.total) + '</span></div>' +
+            (deb.hasActs && deb.adicoes > 0
+              ? '<div class="bill-row sub"><span class="bill-name">↳ envios ao Brasil</span><span class="bill-meta' + mCls(deb.remessas, 'out') + '">' + SalroCalc.fmtJPY(deb.remessas) + '</span></div>' +
+                '<div class="bill-row sub"><span class="bill-name">↳ dinheiro adicionado</span><span class="bill-meta' + mCls(deb.adicoes, 'out') + '">' + SalroCalc.fmtJPY(deb.adicoes) + '</span></div>'
+              : '')
+          : '') +
         '<div class="bill-row total"><span class="bill-name">Estimativa na conta</span><span class="bill-meta' + mCls(est.estimativa, 'total') + '">' +
           (est.estimativa != null ? SalroCalc.fmtJPY(est.estimativa) : '—') + '</span></div>' +
         (est.saques.length
@@ -1808,13 +2200,31 @@ if (typeof document !== 'undefined') (() => {
       $('checkText').value = ''; $('checkDue').value = '';
     });
     $('checkList').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-act]');
-      if (!btn) return;
       const items = loadChecklist();
-      const it = items.find((i) => i.id === btn.getAttribute('data-id'));
-      if (!it) return;
-      if (btn.getAttribute('data-act') === 'del') saveChecklist(items.filter((i) => i.id !== it.id));
-      else if (btn.getAttribute('data-act') === 'toggle') { it.done = btn.checked; saveChecklist(items); }
+      const delBtn = e.target.closest('[data-act="del"]');
+      if (delBtn) {
+        const it = items.find((i) => i.id === delBtn.getAttribute('data-id'));
+        // ação destrutiva pede fricção: confirma antes de apagar
+        if (it && window.confirm('Apagar o item "' + it.text + '" do checklist?')) {
+          saveChecklist(items.filter((i) => i.id !== it.id));
+        }
+        return;
+      }
+      const box = e.target.closest('[data-act="toggle"]');
+      if (box) {
+        const it = items.find((i) => i.id === box.getAttribute('data-id'));
+        if (it) { it.done = box.checked; saveChecklist(items); }
+        return;
+      }
+      /* Regra da casa (checkbox): o TEXTO do item também é tocável —
+         tocar em qualquer parte da linha alterna o feito. */
+      const body = e.target.closest('.check-body');
+      if (body) {
+        const li = body.closest('.check-item');
+        const boxEl = li && li.querySelector('[data-act="toggle"]');
+        const it = boxEl && items.find((i) => i.id === boxEl.getAttribute('data-id'));
+        if (it) { it.done = !it.done; saveChecklist(items); }
+      }
     });
     $('checkExport').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({ app: 'salro-central', kind: 'checklist', items: loadChecklist() }, null, 2)], { type: 'application/json' });
@@ -1867,8 +2277,124 @@ if (typeof document !== 'undefined') (() => {
     $('remList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-rem-del]');
       if (!b) return;
+      // ação destrutiva pede fricção: confirma antes de apagar
+      if (!window.confirm('Apagar esta anotação de remessa?')) return;
       saveRemessas(loadRemessas().filter((r) => r.id !== b.getAttribute('data-rem-del')));
     });
+
+    // comprovantes do Brasil: foto (evidência) + leitura do texto
+    // colado + guardar casando com o checklist
+    let compPhotoData = null;
+    const compForm = $('compForm');
+    if (compForm) {
+      renderComprovantes();
+      const todayC = new Date();
+      $('compPago').value = todayC.getFullYear() + '-' + String(todayC.getMonth() + 1).padStart(2, '0') + '-' + String(todayC.getDate()).padStart(2, '0');
+      $('compPhoto').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        compPhotoData = null;
+        if (!f) return;
+        const img = new Image();
+        const url = URL.createObjectURL(f);
+        img.onload = () => {
+          const sc = Math.min(1, 900 / Math.max(img.width || 1, img.height || 1));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(img.width * sc));
+          cv.height = Math.max(1, Math.round(img.height * sc));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          compPhotoData = cv.toDataURL('image/jpeg', 0.72);
+          URL.revokeObjectURL(url);
+          $('compStatus').textContent = 'Foto anexada como evidência ✔';
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          $('compStatus').textContent = 'Não consegui anexar essa foto — o comprovante pode ser guardado sem ela.';
+        };
+        img.src = url;
+      });
+      const refreshCompMatch = () => {
+        const p = readCompForm();
+        const m = (p.valorBrl != null || p.favorecido) ? SalroCalc.matchComprovante(p, loadChecklist()) : null;
+        const el = $('compMatch');
+        if (m) {
+          el.innerHTML = 'Casa com o item do checklist: <strong></strong> (' + m.reasons.join(' · ') + ') — ao guardar, ele será marcado como pago.';
+          el.querySelector('strong').textContent = m.text;
+        } else el.textContent = '';
+        return m;
+      };
+      $('compText').addEventListener('change', () => {
+        const p = SalroCalc.parseComprovanteText($('compText').value);
+        if (p.favorecido) $('compFav').value = p.favorecido;
+        if (p.emissor) $('compEmissor').value = p.emissor;
+        if (p.valorBrl != null) $('compValor').value = p.valorBrl;
+        if (p.vencimento) $('compVenc').value = p.vencimento;
+        if (p.pagoEm) $('compPago').value = p.pagoEm;
+        $('compStatus').textContent = 'Campos preenchidos pela leitura — confira antes de guardar.';
+        refreshCompMatch();
+      });
+      ['compFav', 'compEmissor', 'compVenc', 'compPago'].forEach((id) => $(id).addEventListener('change', refreshCompMatch));
+      compForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = readCompForm();
+        if (!(p.valorBrl > 0) || !p.pagoEm) {
+          $('compStatus').textContent = 'Preencha pelo menos o valor (R$) e a data do pagamento.';
+          return;
+        }
+        const m = SalroCalc.matchComprovante(p, loadChecklist());
+        const list = loadComprovantes();
+        list.push({
+          id: 'cp' + Date.now().toString(36) + Math.floor(Math.random() * 999),
+          favorecido: p.favorecido, emissor: p.emissor, valorBrl: p.valorBrl,
+          vencimento: p.vencimento || null, pagoEm: p.pagoEm,
+          photo: compPhotoData, checkId: m ? m.id : null, createdAt: Date.now()
+        });
+        saveComprovantes(list);
+        if (m) {
+          const items = loadChecklist();
+          const it = items.find((i) => i.id === m.id);
+          if (it && !it.done) { it.done = true; saveChecklist(items); }
+        }
+        compPhotoData = null;
+        compForm.reset();
+        $('compMatch').textContent = '';
+        $('compStatus').textContent = m
+          ? 'Comprovante guardado e o item do checklist foi marcado como pago ✔'
+          : 'Comprovante guardado ✔ (não casou com nenhum item aberto do checklist)';
+      });
+      $('compList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-comp-del]');
+        if (!b) return;
+        if (!window.confirm('Apagar este comprovante?')) return;
+        saveComprovantes(loadComprovantes().filter((c) => c.id !== b.getAttribute('data-comp-del')));
+      });
+    }
+
+    // Exportar Excel consolidado: gerado no aparelho, a partir
+    // dos dados que a Central está lendo (¥ e R$ separados)
+    const excelBtn = $('excelExport');
+    if (excelBtn) {
+      excelBtn.addEventListener('click', () => {
+        const st = lastEff || {};
+        const inner = (app) => {
+          const s = st[app];
+          return s && s.status === 'ok' && s.resp && s.resp.exists && s.resp.data ? s.resp.data : null;
+        };
+        const salData = inner('sal');
+        const sheets = SalroCalc.excelData({
+          salInner: salData && salData.data ? salData.data : null,
+          recData: inner('rec'), irData: inner('ir'), venData: inner('ven'),
+          remessas: mergedRemessas().list, comprovantes: loadComprovantes(), now: new Date()
+        });
+        const bytes = SalroCalc.buildXlsx(sheets);
+        const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'salro-central-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        $('excelStatus').textContent = 'Planilha gerada com os dados atuais ✔';
+      });
+    }
 
     // banco: abrir o formulário, lançar e apagar saques (o conteúdo
     // do bloco é dinâmico — um formulário por pessoa —, então os
@@ -1886,7 +2412,11 @@ if (typeof document !== 'undefined') (() => {
           return;
         }
         const del = e.target.closest('[data-saque-del]');
-        if (del) saveSaques(loadSaques().filter((s) => s.id !== del.getAttribute('data-saque-del')));
+        if (del) {
+          // ação destrutiva pede fricção: confirma antes de apagar
+          if (!window.confirm('Apagar este lançamento de saque?')) return;
+          saveSaques(loadSaques().filter((s) => s.id !== del.getAttribute('data-saque-del')));
+        }
       });
       bancoBox.addEventListener('submit', (e) => {
         const form = e.target.closest('[data-saque-form]');
@@ -1907,6 +2437,9 @@ if (typeof document !== 'undefined') (() => {
     // primeira pintura a partir do cache, depois sincroniza
     renderAll({ sal: cachedState(LS.cacheSal), ir: cachedState(LS.cacheIr), rec: cachedState(LS.cacheRec), ven: cachedState(LS.cacheVen) });
     syncAll(false);
+    // auto-atualização ao voltar pro app (silenciosa, máx. 1×/min)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeResync(); });
+    window.addEventListener('focus', maybeResync);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }

@@ -16,7 +16,7 @@
 <header class="hub-head">
   <div class="hub-title">
     <div class="hub-title-row">
-      <button type="button" id="menuBtn" class="menu-btn" aria-label="Abrir o menu">☰</button>
+      <button type="button" id="menuBtn" class="menu-btn" aria-label="Abrir o menu">☰ <span class="menu-label">Menu</span></button>
       <div class="hub-title-text">
         <h1><span class="wm-spark" aria-hidden="true">✦</span>Salro <span class="accent">Central</span></h1>
         <p id="todayLine">—</p>
@@ -147,7 +147,7 @@
     <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
     <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
   </div>
-  <p class="drawer-version"><span class="version-tag">v2.6.10</span></p>
+  <p class="drawer-version"><span class="version-tag">v2.7.0</span></p>
   <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
   <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
   <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
@@ -160,7 +160,7 @@
   <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
   <hr class="sep">
   <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v2.6.10</p>
+  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v2.7.0</p>
 </nav>
 <div id="backdrop" class="backdrop" hidden></div>
 
@@ -212,7 +212,7 @@
       <div class="glass-card" id="salBancoCard">
         <h3 class="card-title">🏦 Banco (Yucho) — estimativa</h3>
         <div id="salBancoBox"></div>
-        <p class="fineprint">Estimativa: considera o líquido do mês menos os saques lançados. Débitos automáticos entram numa próxima etapa.</p>
+        <p class="fineprint">Estimativa: líquido do mês − saques em dinheiro − Wise do mês. Os envios ao Brasil e o dinheiro adicionado na Wise abatem sozinhos da estimativa de quem tem a conta Wise, pela ponte. Saque é só dinheiro vivo — não lance saque pra cobrir uma transferência Wise, ela já abate aqui.</p>
       </div>
     </div>
   </div>
@@ -314,7 +314,7 @@
             <button type="submit" class="btn-accent">Anotar remessa</button>
           </div>
         </form>
-        <p class="fineprint">Diário das suas remessas: as anotações manuais ficam salvas só neste aparelho. Com a ponte da Wise configurada em ⚙️ Conexões, as transferências reais entram sozinhas, marcadas como <strong>Wise</strong> — e uma anotação manual da mesma remessa (mesma data e mesmo valor em ¥) aparece uma vez só, sem apagar a anotação. A taxa mostrada é a efetiva de cada envio — quanto de real entrou por ¥ 1.000 enviados.</p>
+        <p class="fineprint">Diário das suas remessas: as anotações manuais ficam salvas só neste aparelho. Com a ponte da Wise configurada em ⚙️ Conexões, as transferências reais entram sozinhas, marcadas como <strong>Wise</strong> — e uma anotação manual da mesma remessa (mesma data e mesmo valor em ¥) aparece uma vez só, sem apagar a anotação. Com a ponte atualizada, o extrato da Wise entra classificado: <strong>dinheiro adicionado</strong> e <strong>gasto online</strong> aparecem na lista, e uma anotação manual de um desses movimentos (mesma data e valor) também aparece uma vez só. A taxa mostrada é a efetiva de cada envio — quanto de real entrou por ¥ 1.000 enviados.</p>
       </div>
     </div>
   </div>
@@ -335,6 +335,32 @@
           <label class="btn-ghost file-label">Importar JSON<input type="file" id="checkImport" accept="application/json" hidden></label>
         </div>
         <p class="fineprint">A lista fica salva só neste aparelho (e no JSON que você exportar). Importar junta os itens — nunca apaga os que já estão aqui.</p>
+      </div>
+      <div class="glass-card" id="compCard">
+        <h3 class="card-title">🧾 Comprovantes — contas do Brasil (R$)</h3>
+        <div id="compList"></div>
+        <form id="compForm">
+          <label class="conn-label" for="compPhoto">Foto do comprovante (fica guardada como evidência)</label>
+          <input type="file" id="compPhoto" accept="image/*">
+          <label class="conn-label" for="compText">Texto do comprovante (opcional — cole aqui que os campos se preenchem)</label>
+          <textarea id="compText" rows="3" placeholder="Cole o texto do comprovante de pagamento…"></textarea>
+          <label class="conn-label" for="compFav">Favorecido</label>
+          <input type="text" id="compFav" placeholder="ex.: NOMAD TECNOLOGIA" autocomplete="off">
+          <label class="conn-label" for="compEmissor">Emissor</label>
+          <input type="text" id="compEmissor" placeholder="ex.: ITAU UNIBANCO S.A." autocomplete="off">
+          <label class="conn-label" for="compValor">Valor (R$)</label>
+          <input type="number" id="compValor" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 350,97">
+          <label class="conn-label" for="compVenc">Vencimento</label>
+          <input type="date" id="compVenc">
+          <label class="conn-label" for="compPago">Pago em</label>
+          <input type="date" id="compPago">
+          <p class="conn-status" id="compMatch"></p>
+          <div class="conn-actions">
+            <button type="submit" class="btn-accent">Guardar comprovante</button>
+          </div>
+          <p class="conn-status" id="compStatus"></p>
+        </form>
+        <p class="fineprint">O comprovante fica guardado aqui na Central, como evidência do pagamento. Se ele casar com um item aberto do checklist (mesmo vencimento e nome parecido), o item é marcado como pago. Valores em R$ — nunca se misturam com os ¥.</p>
       </div>
     </div>
   </div>
@@ -371,6 +397,11 @@
         </div>
         <p class="conn-status" id="connStatus"></p>
         <hr class="sep">
+        <div class="conn-actions">
+          <button type="button" id="excelExport" class="btn-ghost">📊 Exportar Excel (.xlsx)</button>
+        </div>
+        <p class="conn-status" id="excelStatus"></p>
+        <p class="fineprint">Gera a planilha aqui no aparelho, com os dados que a Central está lendo: Salário e Recibos em ¥; Investimentos, Vendas e Comprovantes em R$; Remessas com ¥ e R$ em colunas separadas. Nada é somado entre moedas.</p>
         <div class="conn-actions">
           <button type="button" id="demoToggle" class="btn-ghost">Ver modo demonstração</button>
         </div>
