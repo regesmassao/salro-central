@@ -885,89 +885,14 @@ if (typeof document !== 'undefined') (() => {
   };
   const hasConn = (app) => { const c = conn(app); return !!(c.url && c.key); };
 
-  /* ---------- Mapa-múndi: silhuetas simplificadas estilo tabuleiro
-     (v2.6.6, pedido do Reges): continentes reconhecíveis com contorno
-     leve e pontilhado interno; Brasil (contorno tan + nome) e Japão
-     (arquipélago em cobre + nome) destacados — os únicos nomes no mapa,
-     porque são os dois países que a Salro liga. Coordenadas no viewBox
-     360×256, Atlântico no centro, como no mapa pontilhado original. */
-  const LAND_POLYS = [
-    // América do Norte (com a baía de Hudson e a Flórida) + América Central
-    [[4, 48], [9, 31], [24, 23], [45, 19], [68, 23], [82, 29], [76, 42], [86, 47], [95, 41], [104, 45], [109, 52], [101, 57], [105, 64], [98, 71], [96, 78], [100, 84], [101, 89], [93, 85], [83, 86], [75, 90], [69, 97], [73, 103], [82, 108], [73, 104], [65, 95], [57, 86], [49, 76], [43, 65], [38, 55], [30, 46], [21, 50], [11, 51]],
-    // Groenlândia
-    [[96, 15], [112, 13], [119, 21], [109, 29], [96, 26]],
-    // América do Sul (a "barriga" pra leste e o estreitamento pro sul)
-    [[66, 108], [76, 104], [88, 106], [97, 110], [104, 116], [112, 121], [121, 128], [120, 136], [114, 146], [108, 156], [100, 166], [90, 175], [81, 184], [73, 192], [68, 180], [65, 162], [63, 143], [63, 126], [64, 116]],
-    // Eurásia (Escandinávia, a península da Índia e o Sudeste Asiático)
-    [[163, 74], [160, 64], [167, 57], [171, 51], [177, 45], [183, 39], [179, 29], [187, 20], [199, 18], [207, 24], [203, 34], [214, 24], [232, 18], [250, 21], [268, 14], [286, 19], [304, 14], [322, 17], [340, 20], [348, 26], [349, 36], [342, 46], [341, 54], [336, 64], [330, 74], [322, 80], [312, 88], [300, 96], [292, 106], [287, 116], [288, 127], [291, 134], [283, 118], [274, 105], [266, 100], [258, 112], [253, 127], [246, 112], [242, 99], [234, 93], [224, 96], [217, 86], [211, 77], [205, 72], [196, 70], [189, 73], [185, 65], [178, 63], [171, 67], [165, 71]],
-    // Ilhas Britânicas
-    [[159, 43], [165, 39], [168, 45], [164, 52], [158, 50]],
-    // Itália (a bota)
-    [[177, 60], [183, 63], [190, 71], [193, 76], [187, 75], [180, 67]],
-    // África (a protuberância oeste, o chifre a leste, o afunilamento pro sul)
-    [[164, 86], [178, 81], [198, 80], [213, 82], [217, 88], [223, 99], [233, 109], [235, 117], [226, 127], [218, 141], [211, 155], [205, 167], [197, 172], [189, 165], [183, 149], [179, 131], [175, 115], [166, 103], [158, 95], [161, 88]],
-    // Madagascar
-    [[221, 145], [227, 149], [225, 162], [219, 155]],
-    // Indonésia: Sumatra, Bornéu, Java e Nova Guiné
-    [[274, 123], [285, 131], [281, 136], [271, 127]],
-    [[295, 127], [306, 125], [308, 134], [297, 136]],
-    [[283, 140], [301, 139], [301, 144], [284, 144]],
-    [[312, 131], [330, 133], [328, 140], [314, 138]],
-    // Austrália + Tasmânia
-    [[282, 152], [296, 147], [312, 149], [326, 153], [331, 163], [325, 176], [311, 183], [294, 181], [284, 171], [280, 160]],
-    [[325, 187], [331, 186], [329, 192], [325, 191]]
-  ];
-  // Brasil: contorno do país por cima da América do Sul
-  const BRAZIL_POLY = [[74, 112], [84, 109], [96, 112], [107, 116], [113, 120], [122, 127], [121, 135], [115, 145], [108, 156], [99, 164], [90, 171], [82, 165], [77, 153], [73, 141], [70, 130], [69, 120], [71, 115]];
-  // Japão: as quatro ilhas principais em arco — Hokkaido, Honshu, Shikoku, Kyushu
-  const JAPAN_POLYS = [
-    [[333, 27], [343, 22], [353, 27], [350, 38], [339, 39], [332, 33]],
-    [[353, 39], [344, 44], [335, 49], [327, 54], [321, 57], [322, 61], [325, 65], [330, 65], [334, 61], [331, 54], [340, 52], [347, 46], [354, 44]],
-    [[324, 68], [331, 68], [331, 72], [324, 72]],
-    [[312, 70], [320, 68], [323, 74], [319, 82], [311, 79]]
-  ];
-  function pointInPoly(x, y, poly) {
-    let inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-  function polyPath(poly) {
-    return 'M' + poly.map((p) => p[0] + ',' + p[1]).join(' L') + ' Z';
-  }
-  function buildWorld() {
-    const g = $('worldDots');
-    if (!g) return;
-    const NS = 'http://www.w3.org/2000/svg';
-    const mk = (tag, attrs) => {
-      const el = document.createElementNS(NS, tag);
-      for (const k in attrs) el.setAttribute(k, attrs[k]);
-      g.appendChild(el);
-      return el;
-    };
-    // contornos dos continentes
-    LAND_POLYS.forEach((p) => mk('path', { d: polyPath(p), 'class': 'land' }));
-    // Brasil destacado por cima da América do Sul
-    mk('path', { d: polyPath(BRAZIL_POLY), 'class': 'br' });
-    // Japão destacado em cobre, a leste da Ásia
-    JAPAN_POLYS.forEach((p) => mk('path', { d: polyPath(p), 'class': 'jp' }));
-    // pontilhado discreto DENTRO das terras (a identidade pontilhada
-    // continua) — fora das ilhas do Japão, que são cobre sólido
-    for (let y = 5; y < 254; y += 4.6) {
-      for (let x = 3; x < 358; x += 4.6) {
-        if (LAND_POLYS.some((p) => pointInPoly(x, y, p)) && !JAPAN_POLYS.some((p) => pointInPoly(x, y, p))) {
-          mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 1.05 });
-        }
-      }
-    }
-    // nomes: só os dois países que o app faz a ponte
-    const brLabel = mk('text', { x: 95, y: 141, 'class': 'country-label' });
-    brLabel.textContent = 'Brasil';
-    const jpLabel = mk('text', { x: 356, y: 19, 'class': 'country-label jp-label' });
-    jpLabel.textContent = 'Japão';
-  }
+  /* ---------- Árvore dos Mundos (v3.0.0) ----------
+     A tela inicial é a árvore da Salro desenhada direto no HTML
+     (SVG inline, sem geração por JS): ela aparece junto com o
+     cabeçalho, antes de qualquer sincronização. O JS só cuida dos
+     ESTADOS das esferas — alertas (setNodeAlert e os pulsos sem
+     selo), o coração apertado da sobra negativa e o brilho da
+     faísca. Esferas clean: nenhum valor é escrito na árvore; os
+     números moram nas folhas. */
 
   /* ---------- Demonstração (dados fictícios) ---------- */
   function makeDemo(ref) {
@@ -1071,18 +996,18 @@ if (typeof document !== 'undefined') (() => {
   function renderSalario(state) {
     const val = $('hubSalarioValue'), sub = $('hubSalarioSub'), sync = $('hubSalarioSync'),
       node = $('hubNodeSalarioValue'), kpi = $('kpiSalario'), kpiSub = $('kpiSalarioSub');
-    /* aqui o nó mostra o LÍQUIDO (entrada → cor padrão); quem
-       colore o nó é o renderVida, quando troca o valor pelo
-       SALDO do mês (total → verde/vermelho) */
-    node.classList.remove('mneg', 'mpos');
+    /* v3.0.0: a esfera do Salário é clean (só nome + alerta) —
+       as escritas no antigo nó são puladas (node é null); o
+       líquido continua na folha, no cartão e no KPI. */
+    if (node) node.classList.remove('mneg', 'mpos');
     if (!state || state.status === 'none') {
-      val.textContent = '—'; node.textContent = 'sem ponte';
+      val.textContent = '—'; setHubText(node, 'sem ponte');
       sub.textContent = 'Configure a ponte em ⚙️ Conexões para ver o resumo do mês.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'ponte não configurada';
       return;
     }
     if (state.status === 'error') {
-      val.textContent = '—'; node.textContent = 'erro';
+      val.textContent = '—'; setHubText(node, 'erro');
       sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'erro de leitura';
       return;
@@ -1090,7 +1015,7 @@ if (typeof document !== 'undefined') (() => {
     const resp = state.resp;
     sync.textContent = fmtSync(resp.updatedAt);
     if (!resp.exists || !resp.data || !resp.data.data) {
-      val.textContent = '—'; node.textContent = 'sem backup';
+      val.textContent = '—'; setHubText(node, 'sem backup');
       sub.textContent = 'A ponte respondeu, mas ainda não há backup na nuvem. Abra o app Salário e envie um backup.';
       kpi.textContent = '—'; kpiSub.textContent = 'sem backup na nuvem';
       return;
@@ -1101,13 +1026,13 @@ if (typeof document !== 'undefined') (() => {
       : e.name + ': ' + e.days + ' dia(s) lançado(s), sem cálculo no app');
     if (m.anySnap) {
       val.textContent = SalroCalc.fmtJPY(m.totalNet) + ' líq.';
-      node.textContent = SalroCalc.fmtJPY(m.totalNet);
+      setHubText(node, SalroCalc.fmtJPY(m.totalNet));
       kpi.textContent = SalroCalc.fmtJPY(m.totalNet);
       kpiSub.textContent = (m.complete ? 'líquido do casal no mês' : 'líquido parcial — falta cálculo de alguém') +
         ' · bruto ' + SalroCalc.fmtJPY(m.totalGross);
     } else {
       val.textContent = m.totalDays + ' dias lançados';
-      node.textContent = m.totalDays + ' dias';
+      setHubText(node, m.totalDays + ' dias');
       kpi.textContent = '—';
       kpiSub.textContent = 'abra o app Salário e toque em Calcular para ver os valores';
     }
@@ -1120,7 +1045,7 @@ if (typeof document !== 'undefined') (() => {
       node = $('hubNodeIrValue'), kpi = $('kpiProventos'), kpiSub = $('kpiProventosSub');
     const chartP = $('chartProventos'), chartA = $('chartAlocacao');
     if (!state || state.status === 'none') {
-      val.textContent = '—'; node.textContent = 'sem ponte';
+      val.textContent = '—'; setHubText(node, 'sem ponte');
       setMoney(val, null); setMoney(node, null);
       sub.textContent = 'Configure a ponte em ⚙️ Conexões para ver a carteira.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'ponte não configurada';
@@ -1129,7 +1054,7 @@ if (typeof document !== 'undefined') (() => {
       return;
     }
     if (state.status === 'error') {
-      val.textContent = '—'; node.textContent = 'erro';
+      val.textContent = '—'; setHubText(node, 'erro');
       setMoney(val, null); setMoney(node, null);
       sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'erro de leitura';
@@ -1140,7 +1065,7 @@ if (typeof document !== 'undefined') (() => {
     const resp = state.resp;
     sync.textContent = fmtSync(resp.updatedAt);
     if (!resp.exists || !resp.data) {
-      val.textContent = '—'; node.textContent = 'sem backup';
+      val.textContent = '—'; setHubText(node, 'sem backup');
       setMoney(val, null); setMoney(node, null);
       sub.textContent = 'A ponte respondeu, mas ainda não há backup na nuvem. Abra o app Meu IR e envie um backup.';
       kpi.textContent = '—'; kpiSub.textContent = 'sem backup na nuvem';
@@ -1150,7 +1075,7 @@ if (typeof document !== 'undefined') (() => {
     }
     const s = SalroCalc.irSummary(resp.data);
     val.textContent = SalroCalc.fmtBRL(s.totalCost);
-    node.textContent = SalroCalc.fmtBRL0(s.totalCost);
+    setHubText(node, SalroCalc.fmtBRL0(s.totalCost));
     /* carteira a custo = total da posição → verde se positivo;
        proventos (kpi) são entrada → cor padrão */
     setMoney(val, s.totalCost, 'total');
@@ -1193,6 +1118,12 @@ if (typeof document !== 'undefined') (() => {
     const c = SalroCalc.moneyClass(v, kind);
     if (c) el.classList.add(c);
   };
+  /* v3.0.0: as esferas da árvore são CLEAN — os elementos de valor
+     dos antigos nós do mapa não existem mais no DOM. As escritas
+     nos nós passam por aqui (e pelo setMoney, que já ignora null):
+     sem elemento, a escrita é simplesmente pulada, e os valores
+     seguem vivos só dentro das folhas. */
+  const setHubText = (el, txt) => { if (el) el.textContent = txt; };
   function fmtDateShort(iso) {
     if (!iso) return '—';
     const p = String(iso).split('-');
@@ -1229,7 +1160,7 @@ if (typeof document !== 'undefined') (() => {
     };
     if (!state || state.status === 'none') {
       reset();
-      val.textContent = '—'; node.textContent = 'sem ponte';
+      val.textContent = '—'; setHubText(node, 'sem ponte');
       sub.textContent = 'Configure a ponte do Recibos em ⚙️ Conexões para ver o gasto do mês e as contas a pagar.';
       sync.textContent = ''; kGasto.textContent = '—'; kGastoSub.textContent = 'ponte não configurada';
       kContas.textContent = '—'; kContasSub.textContent = 'ponte não configurada';
@@ -1237,7 +1168,7 @@ if (typeof document !== 'undefined') (() => {
     }
     if (state.status === 'error') {
       reset();
-      val.textContent = '—'; node.textContent = 'erro';
+      val.textContent = '—'; setHubText(node, 'erro');
       sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
       sync.textContent = ''; kGasto.textContent = '—'; kGastoSub.textContent = 'erro de leitura';
       kContas.textContent = '—'; kContasSub.textContent = 'erro de leitura';
@@ -1247,7 +1178,7 @@ if (typeof document !== 'undefined') (() => {
     sync.textContent = fmtSync(resp.updatedAt);
     if (!resp.exists || !resp.data || !Array.isArray(resp.data.items)) {
       reset();
-      val.textContent = '—'; node.textContent = 'sem backup';
+      val.textContent = '—'; setHubText(node, 'sem backup');
       sub.textContent = 'A ponte respondeu, mas ainda não há backup na nuvem. Abra o app Recibos JP e envie um backup.';
       kGasto.textContent = '—'; kGastoSub.textContent = 'sem backup na nuvem';
       kContas.textContent = '—'; kContasSub.textContent = 'sem backup na nuvem';
@@ -1268,7 +1199,7 @@ if (typeof document !== 'undefined') (() => {
       'hubBadgeRecibos', 'hubBadgeRecibosText', s.overdueCount);
     gastoCard.classList.remove('muted'); contasCard.classList.remove('muted');
     val.textContent = SalroCalc.fmtJPY(s.monthTotal);
-    node.textContent = SalroCalc.fmtJPY(out.total);
+    setHubText(node, SalroCalc.fmtJPY(out.total));
     /* tudo aqui é dinheiro que SAIU (gasto/despesa) → vermelho,
        inclusive o "= Total do mês": é total de gasto, não saldo */
     setMoney(val, s.monthTotal, 'out');
@@ -1320,14 +1251,14 @@ if (typeof document !== 'undefined') (() => {
     };
     if (!state || state.status === 'none') {
       setMuted(true);
-      val.textContent = '—'; node.textContent = 'sem ponte';
+      val.textContent = '—'; setHubText(node, 'sem ponte');
       sub.textContent = 'Configure a ponte do Vendas em ⚙️ Conexões para ver as vendas do mês.';
       sync.textContent = ''; blank('ponte não configurada');
       return;
     }
     if (state.status === 'error') {
       setMuted(true);
-      val.textContent = '—'; node.textContent = 'erro';
+      val.textContent = '—'; setHubText(node, 'erro');
       sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
       sync.textContent = ''; blank('erro de leitura');
       return;
@@ -1337,7 +1268,7 @@ if (typeof document !== 'undefined') (() => {
     const s = (resp.exists && resp.data) ? SalroCalc.vendasSummary(resp.data) : null;
     if (!s) {
       setMuted(true);
-      val.textContent = '—'; node.textContent = 'sem backup';
+      val.textContent = '—'; setHubText(node, 'sem backup');
       sub.textContent = 'A ponte respondeu, mas ainda não há backup na nuvem. Abra o app Salro Vendas e envie um backup.';
       blank('sem backup na nuvem');
       return;
@@ -1345,7 +1276,7 @@ if (typeof document !== 'undefined') (() => {
     setMuted(false);
     if (s.hasResumo) {
       val.textContent = SalroCalc.fmtBRL(s.mes.bruto);
-      node.textContent = SalroCalc.fmtBRL0(s.mes.lucro);
+      setHubText(node, SalroCalc.fmtBRL0(s.mes.lucro));
       /* lucro é total → verde/vermelho; bruto é entrada → padrão */
       setMoney(node, s.mes.lucro, 'total');
       setMoney(kLuc, s.mes.lucro, 'total');
@@ -1364,7 +1295,7 @@ if (typeof document !== 'undefined') (() => {
         ' · bruto ' + SalroCalc.fmtBRL(s.totais.bruto) + ' · lucro ' + SalroCalc.fmtBRL(s.totais.lucro);
     } else {
       val.textContent = SalroCalc.fmtBRL(s.brutoTotal);
-      node.textContent = SalroCalc.fmtBRL0(s.brutoTotal);
+      setHubText(node, SalroCalc.fmtBRL0(s.brutoTotal));
       /* sem resumo: nó e total mostram o BRUTO (entrada → padrão) */
       setMoney(node, s.brutoTotal, 'in');
       setMoney(kTot, s.brutoTotal, 'in');
@@ -1497,6 +1428,16 @@ if (typeof document !== 'undefined') (() => {
     renderSyncPill(lastEff || {});
   }
   let lastEff = null;
+  /* v3.0.0: a pedra-raiz das Conexões pulsa (sem selo) quando
+     alguma ponte está em erro de leitura — o detalhe (qual ponte)
+     fica na folha de Conexões. Sem ponte configurada não é erro. */
+  function renderConexoesAlert() {
+    const g = document.querySelector('.tree-root-conexoes');
+    if (!g) return;
+    const eff = lastEff || {};
+    const erroApps = ['sal', 'ir', 'rec', 'ven'].some((k) => eff[k] && eff[k].status === 'error');
+    g.classList.toggle('node-alert', erroApps || !!window.__centralWiseError);
+  }
   function renderAll(status) {
     let eff = status;
     if (isDemo()) {
@@ -1513,6 +1454,7 @@ if (typeof document !== 'undefined') (() => {
     renderRecibos(eff.rec);
     renderVendas(eff.ven);
     lastEff = eff;
+    renderConexoesAlert();
     renderHoje();
     renderVida();
     renderBanco();
@@ -1536,6 +1478,7 @@ if (typeof document !== 'undefined') (() => {
     await Promise.all([syncApp('sal', status), syncApp('ir', status), syncApp('rec', status), syncApp('ven', status)]);
     renderAll(status);
     await syncWise();
+    renderConexoesAlert();
     if (manual) {
       const parts = [];
       parts.push(hasConn('sal') ? (status.sal.status === 'ok' ? '<span class="ok">Salário ✓</span>' : '<span class="err">Salário: não foi possível ler — confira link e chave</span>') : 'Salário: ponte não configurada');
@@ -1622,7 +1565,7 @@ if (typeof document !== 'undefined') (() => {
       li.querySelector('.check-text').textContent = sorted[i].text;
     });
     const pending = items.filter((i) => !i.done).length;
-    $('hubNodeChecklistValue').textContent = pending === 0 ? 'tudo feito ✓' : pending + (pending === 1 ? ' pendente' : ' pendentes');
+    setHubText($('hubNodeChecklistValue'), pending === 0 ? 'tudo feito ✓' : pending + (pending === 1 ? ' pendente' : ' pendentes'));
     const urgent = items.filter((i) => !i.done && i.due && daysUntil(i.due) !== null && daysUntil(i.due) <= 3).length;
     setNodeAlert('sheet-checklist', urgent > 0, 'hubBadgeChecklist', 'hubBadgeChecklistText', urgent);
     renderHoje();
@@ -1651,12 +1594,28 @@ if (typeof document !== 'undefined') (() => {
     return items;
   }
   function saveAnuais(list) { store.set(LS.anuais, list); renderAnuais(); renderVida(); }
+  /* v3.0.0: o fruto das Anuais pulsa devagar (sem selo) quando
+     alguma cobrança prevista está a ≤2 meses — a folha do Painel
+     mostra qual é. Distância em meses do ano (a cobrança se repete
+     todo ano no mesmo mês). */
+  function renderAnuaisAlert() {
+    const g = document.querySelector('.tree-anuais');
+    if (!g) return;
+    const mesAtual = new Date().getMonth() + 1;
+    const perto = loadAnuais().some((it) => {
+      if (!it.dueMonth) return false;
+      const dist = (((it.dueMonth - mesAtual) % 12) + 12) % 12;
+      return dist <= 2;
+    });
+    g.classList.toggle('node-alert', perto);
+  }
   function renderAnuais() {
     const box = $('anuaisList');
     if (!box) return;
     const sum = SalroCalc.anuaisSummary(loadAnuais());
     if (!sum.items.length) {
       box.innerHTML = '<p class="chart-empty">Nenhuma despesa anual prevista ainda — adicione a primeira no formulário abaixo.</p>';
+      renderAnuaisAlert();
       return;
     }
     box.innerHTML = '<ul class="check-list">' + sum.items.map((it) =>
@@ -1675,6 +1634,7 @@ if (typeof document !== 'undefined') (() => {
       const n = li.querySelector('.anuais-note');
       if (n) n.textContent = sum.items[i].note;
     });
+    renderAnuaisAlert();
   }
 
   /* ---------- Painel Hoje ---------- */
@@ -1682,8 +1642,13 @@ if (typeof document !== 'undefined') (() => {
     const al = $('hojeAlertas'), rs = $('hojeResumo');
     if (!al || !rs) return;
     const lines = [];
+    /* v3.0.0: a esfera Hoje pulsa (sem selo — os selos numéricos
+       ficam nos mundos donos do alerta) quando há item urgente
+       (≤3 dias) ou conta vencida. */
+    let alertaHoje = false;
     loadChecklist().filter((i) => !i.done && i.due).forEach((i) => {
       const du = daysUntil(i.due);
+      if (du !== null && du <= 3) alertaHoje = true;
       if (du !== null && du <= 7) {
         lines.push({ when: du, html: '<div class="bill-row' + (du < 0 ? ' overdue' : '') + '"><span class="bill-name">' + escHtml(i.text) + '</span><span class="bill-meta">' + (du < 0 ? 'venceu ' : 'vence ') + fmtDateShort(i.due) + '</span></div>' });
       }
@@ -1694,6 +1659,7 @@ if (typeof document !== 'undefined') (() => {
     if (recOk) {
       recSum = SalroCalc.recibosSummary(recState.resp.data, new Date());
       recSum.bills.forEach((b) => {
+        if (b.overdue) alertaHoje = true;
         if (!b.due) return;
         const du = daysUntil(b.due);
         if (du !== null && du <= 7) {
@@ -1701,6 +1667,7 @@ if (typeof document !== 'undefined') (() => {
         }
       });
     }
+    setNodeAlert('sheet-hoje', alertaHoje, null, null, 0);
     lines.sort((a, b) => a.when - b.when);
     al.innerHTML = lines.length ? lines.map((l) => l.html).join('') : '<p class="chart-empty">Nada vencendo nos próximos 7 dias 🎉</p>';
     const parts = [];
@@ -1748,7 +1715,7 @@ if (typeof document !== 'undefined') (() => {
     return '<div class="glass-card"><h3 class="card-title">' + titulo + '</h3><p class="chart-empty">' + msg + '</p></div>';
   }
   function renderVida() {
-    const yenBox = $('vidaYen'), brlBox = $('vidaBrl'), syncsEl = $('vidaSyncs'), pill = $('hubNodeVidaValue');
+    const yenBox = $('vidaYen'), brlBox = $('vidaBrl'), syncsEl = $('vidaSyncs');
     if (!yenBox || !brlBox) return;
     const eff = lastEff || {};
     const salSt = vidaState(eff, 'sal'), recSt = vidaState(eff, 'rec'),
@@ -1896,53 +1863,24 @@ if (typeof document !== 'undefined') (() => {
     }
     brlBox.innerHTML = bh || '<div class="glass-card"><p class="chart-empty">Sem dados do Brasil ainda — configure as pontes em ⚙️ Conexões.</p></div>';
 
-    /* ----- pill de sobra no CENTRO do mapa, junto da árvore Salro
-       (que abre este painel): o MESMO m.sobraPct — nenhum cálculo
-       novo. Sem base (sem cálculo do mês ou sem itens do Recibos no
-       mês), a pill não aparece. ----- */
-    const vidaSobra = $('hubNodeVidaSobra');
-    if (vidaSobra && pill) {
-      if (m.sobraPct != null) {
-        pill.textContent = 'sobra ' + Math.round(m.sobraPct) + '%';
-        setMoney(pill, m.sobraPct, 'total');
-        vidaSobra.classList.toggle('neg', m.sobraPct < 0);
-        vidaSobra.removeAttribute('hidden');
-        vidaSobra.style.display = '';
-      } else {
-        setMoney(pill, null);
-        vidaSobra.setAttribute('hidden', '');
-        vidaSobra.style.display = 'none';
-      }
+    /* ----- v3.0.0: a árvore é CLEAN — nenhum número aparece na
+       tela inicial. Os estados que as pills mostravam viram SINAIS
+       na árvore, com os MESMOS números por trás (nenhum cálculo
+       novo): o coração (este painel) aperta (pulso vermelho)
+       quando a sobra do mês é negativa, e a faísca da Liberdade
+       brilha mais forte conforme o % da meta sobe. Os valores —
+       sobra %, saldo do mês, líquido — continuam todos dentro das
+       folhas, intactos. ----- */
+    const coracao = document.querySelector('.tree-heart');
+    if (coracao) coracao.classList.toggle('sobra-neg', m.sobraPct != null && m.sobraPct < 0);
+    const faisca = document.querySelector('.tree-spark-glow');
+    if (faisca) {
+      const pctMeta = p.meta && isFinite(p.meta.pct) ? Math.max(0, Math.min(100, p.meta.pct)) : 0;
+      faisca.style.opacity = String(0.45 + (pctMeta / 100) * 0.55);
     }
-    /* ----- etiqueta de sobra no nó do Salário: o MESMO m.sobraPct do
-       painel (nenhum cálculo novo) — a Central só lê os backups, nunca
-       escreve no app Salário. Sem base (sem cálculo do mês ou sem
-       itens do Recibos no mês), a etiqueta não aparece. ----- */
-    const salSobra = $('hubNodeSalarioSobra'), salSobraVal = $('hubNodeSalarioSobraValue');
-    if (salSobra && salSobraVal) {
-      if (m.sobraPct != null) {
-        salSobraVal.textContent = 'sobra ' + Math.round(m.sobraPct) + '%';
-        setMoney(salSobraVal, m.sobraPct, 'total');
-        salSobra.classList.toggle('neg', m.sobraPct < 0);
-        salSobra.removeAttribute('hidden');
-        salSobra.style.display = '';
-      } else {
-        setMoney(salSobraVal, null);
-        salSobra.setAttribute('hidden', '');
-        salSobra.style.display = 'none';
-      }
-    }
-    /* ----- nó do Salário: o valor principal vira o SALDO do mês
-       (líquido − saiu) quando há base — é o MESMO m.sobra do painel,
-       nenhum cálculo novo. Sem base de "saiu", fica o líquido que o
-       renderSalario já colocou. E a folha do Salário ganha a
-       composição do mês (líquido − recibos − contas = saldo). ----- */
-    const salNodeVal = $('hubNodeSalarioValue');
-    if (salNodeVal && m.sobra != null) {
-      salNodeVal.textContent = C.fmtJPY(m.sobra);
-      /* a pill principal do nó É o saldo do mês → verde/vermelho */
-      setMoney(salNodeVal, m.sobra, 'total');
-    }
+    /* ----- a folha do Salário ganha a composição do mês
+       (líquido − recibos − contas = saldo do mês): é o MESMO
+       m.sobra do painel, nenhum cálculo novo. ----- */
     const salBox = $('salSaldoBox');
     if (salBox) {
       if (m.sobra != null && m.out) {
@@ -1988,7 +1926,7 @@ if (typeof document !== 'undefined') (() => {
   }
   function renderRemessas() {
     const ul = $('remList'), box = $('remResumo'), pill = $('hubNodeRemessasValue');
-    if (!ul || !box || !pill) return;
+    if (!ul || !box) return;
     const merged = mergedRemessas();
     const list = merged.list;
     /* Diário classificado do extrato (ponte v2): adição, gasto e
@@ -1999,7 +1937,7 @@ if (typeof document !== 'undefined') (() => {
     if (!list.length && !acts.length) {
       box.innerHTML = '<p class="chart-empty">Nenhuma remessa anotada ainda.</p>';
       ul.innerHTML = '';
-      pill.textContent = '—';
+      setHubText(pill, '—');
       return;
     }
     const tj = merged.totalJpy, tb = merged.totalBrl;
@@ -2048,7 +1986,7 @@ if (typeof document !== 'undefined') (() => {
     ul.querySelectorAll('.check-item').forEach((li, i) => {
       li.querySelector('.check-text').textContent = fmtDateShort(rows[i].date);
     });
-    pill.textContent = list.length ? fmtJpyCompact(tj) : '—';
+    setHubText(pill, list.length ? fmtJpyCompact(tj) : '—');
   }
 
   /* ---------- Comprovantes do Brasil (R$) ----------
@@ -2220,6 +2158,9 @@ if (typeof document !== 'undefined') (() => {
     document.querySelectorAll('.drawer-item[data-sheet]').forEach((b) => {
       b.addEventListener('click', () => openSheet(b.getAttribute('data-sheet')));
     });
+    document.querySelectorAll('[data-open-sheet]').forEach((b) => {
+      b.addEventListener('click', () => openSheet(b.getAttribute('data-open-sheet')));
+    });
     $('drawerSync').addEventListener('click', () => { closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); syncAll(true); });
     document.querySelectorAll('.sheet [data-close]').forEach((b) => b.addEventListener('click', closeSheets));
     $('backdrop').addEventListener('click', () => { closeSheets(); closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); });
@@ -2229,7 +2170,15 @@ if (typeof document !== 'undefined') (() => {
   /* ---------- Hub: nós → painéis ---------- */
   function wireHub() {
     document.querySelectorAll('.hub-node').forEach((n) => {
-      const go = () => openSheet(n.getAttribute('data-target'));
+      const go = () => {
+        openSheet(n.getAttribute('data-target'));
+        /* esferas-atalho (faísca, Anuais) rolam a folha até o bloco */
+        const anchor = n.getAttribute('data-anchor');
+        if (anchor) setTimeout(() => {
+          const el = document.getElementById(anchor);
+          if (el) el.scrollIntoView({ block: 'start' });
+        }, 340);
+      };
       n.addEventListener('click', go);
       n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
@@ -2241,7 +2190,6 @@ if (typeof document !== 'undefined') (() => {
     if (inited) return;
     inited = true;
     $('todayLine').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    buildWorld();
     wireHub();
     wirePanels();
     renderChecklist();
