@@ -26,119 +26,253 @@
     <div id="demoBanner" class="demo-banner" hidden>⚠ MODO DEMONSTRAÇÃO — dados fictícios, só para ver o desenho. Configure as pontes em ⚙️ Conexões para ver os seus dados.</div>
   </div>
 
-  <!-- HUB: mapa-múndi estilo tabuleiro, nós luminosos e arcos. As silhuetas
-       dos continentes (contorno + pontilhado interno) são geradas pelo
-       app.js; Brasil e Japão vêm destacados, com nome — os dois países
-       que a Salro liga. -->
+  <!-- HUB v3.0.0: a Árvore dos Mundos — a árvore-cérebro do logo da
+       Salro em clima cósmico (fundo Marinho profundo, ramos de luz
+       Creme, frutos-esfera com cor própria). Esferas CLEAN (decisão
+       dele, 2026-12-02): na tela inicial só nome + alerta; os valores
+       moram dentro das folhas. Posições-contrato da especificação
+       (arvore-dos-mundos-especificacao.md) — ninguém muda de lugar.
+       Coração no tronco = Painel da Vida; faísca no topo = meta
+       Liberdade; raízes = Senhas e Conexões; tocar no tronco abre as
+       Configurações. -->
   <div class="hub-map-wrap">
-  <svg id="hubSvg" viewBox="0 0 360 256" role="img" aria-label="Mapa-múndi da Salro: Japão e Brasil ligados pelos apps">
+  <svg id="hubSvg" viewBox="0 0 360 430" role="img" aria-label="Árvore dos Mundos da Salro: cada fruto abre uma área da Central">
     <defs>
-      <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#CD9264" stop-opacity=".2"/>
-        <stop offset=".5" stop-color="#FBE5BF" stop-opacity=".9"/>
-        <stop offset="1" stop-color="#CD9264" stop-opacity=".2"/>
-      </linearGradient>
+      <radialGradient id="nebA" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#CD9264" stop-opacity=".13"/>
+        <stop offset="1" stop-color="#CD9264" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="nebB" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#3D5A99" stop-opacity=".16"/>
+        <stop offset="1" stop-color="#3D5A99" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="gHeart" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#FFF8E7"/><stop offset=".55" stop-color="#FBE5BF"/><stop offset="1" stop-color="#DDBB82"/>
+      </radialGradient>
+      <radialGradient id="gSal" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#F2FBEA"/><stop offset=".55" stop-color="#A9DCAE"/><stop offset="1" stop-color="#679E6E"/>
+      </radialGradient>
+      <radialGradient id="gRem" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#F4EFFF"/><stop offset=".55" stop-color="#BFA9EA"/><stop offset="1" stop-color="#7E5FC0"/>
+      </radialGradient>
+      <radialGradient id="gIr" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#EFF8FF"/><stop offset=".55" stop-color="#AECFEE"/><stop offset="1" stop-color="#6490BE"/>
+      </radialGradient>
+      <radialGradient id="gRec" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#FFF6E0"/><stop offset=".55" stop-color="#F0C078"/><stop offset="1" stop-color="#C08634"/>
+      </radialGradient>
+      <radialGradient id="gVen" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#FFF8DC"/><stop offset=".55" stop-color="#EFD27E"/><stop offset="1" stop-color="#B89434"/>
+      </radialGradient>
+      <radialGradient id="gChk" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#EAFBF6"/><stop offset=".55" stop-color="#93DCCB"/><stop offset="1" stop-color="#45A28C"/>
+      </radialGradient>
+      <radialGradient id="gHoje" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#FFF1F3"/><stop offset=".55" stop-color="#F3C3CD"/><stop offset="1" stop-color="#C4768C"/>
+      </radialGradient>
+      <radialGradient id="gAnu" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#EAFBFA"/><stop offset=".55" stop-color="#82D8D2"/><stop offset="1" stop-color="#35A29C"/>
+      </radialGradient>
+      <radialGradient id="gRoot" cx=".38" cy=".35" r=".9">
+        <stop offset="0" stop-color="#33497A"/><stop offset=".6" stop-color="#1B2C4E"/><stop offset="1" stop-color="#101E3A"/>
+      </radialGradient>
     </defs>
-    <g id="worldDots"></g>
-    <path class="hub-arc" d="M 146,90 Q 104,58 77,49"/>
-    <path class="hub-arc" d="M 215,90 Q 255,57 281,51"/>
-    <path class="hub-arc" d="M 140,115 Q 100,108 60,125"/>
-    <path class="hub-arc" d="M 220,116 Q 262,110 302,129"/>
-    <path class="hub-arc" d="M 150,136 Q 102,166 87,190"/>
-    <path class="hub-arc" d="M 142,128 Q 118,166 163,187"/>
-    <path class="hub-arc" d="M 211,136 Q 258,168 277,192"/>
-    <g class="hub-center hub-node" data-target="sheet-vida" tabindex="0" role="button" aria-label="Abrir o Painel da Vida, com os dados de todos os apps">
-      <circle cx="180" cy="110" r="42" class="map-node-hit"/>
-      <circle cx="180" cy="110" r="36" class="hub-center-halo"/>
-      <circle cx="180" cy="110" r="25" class="hub-center-circle"/>
-      <g transform="translate(180,111)" stroke="#091835" stroke-width="2.4" fill="none" stroke-linecap="round">
+
+    <!-- fundo cósmico: nebulosas + estrelas (clima, não navegação) -->
+    <g class="tree-bg" aria-hidden="true">
+      <ellipse cx="92" cy="112" rx="125" ry="72" fill="url(#nebB)"/>
+      <ellipse cx="282" cy="298" rx="132" ry="82" fill="url(#nebA)"/>
+      <ellipse cx="180" cy="36" rx="105" ry="42" fill="url(#nebA)" opacity=".55"/>
+      <g fill="#FBE5BF">
+        <circle cx="20" cy="22" r="1.1" opacity=".5"/><circle cx="70" cy="150" r=".8" opacity=".35"/>
+        <circle cx="122" cy="42" r="1.3" opacity=".6"/><circle cx="252" cy="30" r=".9" opacity=".4"/>
+        <circle cx="330" cy="92" r="1.2" opacity=".5"/><circle cx="350" cy="202" r=".8" opacity=".35"/>
+        <circle cx="14" cy="300" r="1.1" opacity=".45"/><circle cx="46" cy="362" r=".8" opacity=".3"/>
+        <circle cx="150" cy="92" r=".8" opacity=".35"/><circle cx="216" cy="152" r="1" opacity=".4"/>
+        <circle cx="300" cy="152" r=".8" opacity=".3"/><circle cx="342" cy="330" r="1.1" opacity=".45"/>
+        <circle cx="130" cy="332" r=".9" opacity=".35"/><circle cx="90" cy="90" r=".8" opacity=".3"/>
+        <circle cx="272" cy="238" r=".8" opacity=".3"/><circle cx="30" cy="232" r="1" opacity=".4"/>
+        <circle cx="204" cy="392" r=".8" opacity=".3"/><circle cx="318" cy="392" r=".9" opacity=".35"/>
+        <circle cx="160" cy="18" r=".8" opacity=".4"/><circle cx="102" cy="252" r=".7" opacity=".3"/>
+        <circle cx="356" cy="142" r=".9" opacity=".4"/><circle cx="56" cy="412" r=".8" opacity=".3"/>
+        <circle cx="238" cy="66" r=".7" opacity=".35"/><circle cx="18" cy="120" r=".7" opacity=".3"/>
+      </g>
+    </g>
+
+    <!-- madeira de luz: halo Tan por baixo, feixe Creme por cima -->
+    <g class="tree-wood" aria-hidden="true">
+      <g class="tree-branch-glow">
+        <path d="M180,398 C174,340 186,290 180,236"/>
+        <path d="M180,187 C180,160 180,142 180,130 M180,108 C180,84 180,58 180,38"/>
+        <path d="M180,196 C230,150 268,110 288,84"/>
+        <path d="M180,196 C128,148 92,108 72,80"/>
+        <path d="M180,206 C120,196 76,186 56,178"/>
+        <path d="M180,206 C244,198 292,188 306,182"/>
+        <path d="M178,232 C140,252 104,266 84,274"/>
+        <path d="M182,232 C224,254 258,270 278,278"/>
+        <path d="M182,262 C200,296 216,322 228,336"/>
+        <path d="M180,398 C148,406 120,404 109,399 M180,398 C212,406 240,404 251,399"/>
+        <path d="M180,400 C166,412 148,418 128,420 M180,400 C194,412 212,418 232,420"/>
+      </g>
+      <g class="tree-branch">
+        <path d="M180,398 C174,340 186,290 180,236"/>
+        <path d="M180,187 C180,160 180,142 180,130 M180,108 C180,84 180,58 180,38"/>
+        <path d="M180,196 C230,150 268,110 288,84"/>
+        <path d="M180,196 C128,148 92,108 72,80"/>
+        <path d="M180,206 C120,196 76,186 56,178"/>
+        <path d="M180,206 C244,198 292,188 306,182"/>
+        <path d="M178,232 C140,252 104,266 84,274"/>
+        <path d="M182,232 C224,254 258,270 278,278"/>
+        <path d="M182,262 C200,296 216,322 228,336"/>
+        <path d="M180,398 C148,406 120,404 109,399 M180,398 C212,406 240,404 251,399"/>
+        <path d="M180,400 C166,412 148,418 128,420 M180,400 C194,412 212,418 232,420"/>
+      </g>
+    </g>
+
+    <!-- seiva de luz: partículas subindo pelos ramos (só opacity/transform) -->
+    <g class="tree-sap" aria-hidden="true">
+      <circle class="sap" cx="180" cy="356" r="1.7" style="animation-delay:0s"/>
+      <circle class="sap" cx="196" cy="298" r="1.4" style="animation-delay:2.2s"/>
+      <circle class="sap" cx="168" cy="152" r="1.5" style="animation-delay:4.5s"/>
+      <circle class="sap" cx="122" cy="122" r="1.3" style="animation-delay:1.4s"/>
+      <circle class="sap" cx="240" cy="120" r="1.3" style="animation-delay:6.1s"/>
+      <circle class="sap" cx="94" cy="196" r="1.4" style="animation-delay:3.3s"/>
+      <circle class="sap" cx="268" cy="212" r="1.4" style="animation-delay:7.4s"/>
+      <circle class="sap" cx="186" cy="64" r="1.5" style="animation-delay:5.2s"/>
+      <circle class="sap" cx="152" cy="242" r="1.2" style="animation-delay:8.6s"/>
+      <circle class="sap" cx="222" cy="322" r="1.3" style="animation-delay:9.8s"/>
+      <circle class="sap" cx="206" cy="402" r="1.2" style="animation-delay:1s"/>
+      <circle class="sap" cx="156" cy="404" r="1.2" style="animation-delay:6.8s"/>
+    </g>
+
+    <!-- TRONCO: tocar abre as Configurações (a área de toque fica
+         abaixo do coração, entre ele e as raízes) -->
+    <g class="hub-node tree-trunk" data-target="sheet-config" tabindex="0" role="button" aria-label="Abrir as Configurações da Central">
+      <rect x="158" y="248" width="44" height="136" class="map-node-hit"/>
+      <rect x="162" y="252" width="36" height="128" rx="14" class="trunk-focus"/>
+    </g>
+
+    <!-- FAÍSCA: a meta Liberdade Financeira, no topo do ramo central -->
+    <g class="hub-node tree-spark" id="hubSpark" data-target="sheet-vida" data-anchor="vidaBrl" tabindex="0" role="button" aria-label="Abrir a meta Liberdade Financeira no Painel da Vida">
+      <circle cx="180" cy="26" r="27" class="map-node-hit"/>
+      <g class="tree-spark-glow">
+        <circle cx="180" cy="26" r="14" class="tree-halo spark-halo"/>
+        <path class="tree-spark-star" d="M180 15.5 l2.4 7.1 7.1 2.4 -7.1 2.4 -2.4 7.1 -2.4 -7.1 -7.1 -2.4 7.1 -2.4 Z"/>
+      </g>
+      <text x="180" y="52" class="tree-name">Liberdade</text>
+    </g>
+
+    <!-- HOJE: esfera do dia, no ramo central -->
+    <g class="hub-node tree-node" data-target="sheet-hoje" tabindex="0" role="button" aria-label="Abrir o painel Hoje — atenção e resumo do dia">
+      <circle cx="180" cy="118" r="28" class="map-node-hit"/>
+      <circle cx="180" cy="118" r="15" class="tree-halo" fill="#F3C3CD"/>
+      <circle cx="180" cy="118" r="17" class="tree-ring"/>
+      <circle cx="180" cy="118" r="10.5" class="tree-sphere" fill="url(#gHoje)"/>
+      <text x="180" y="122" class="map-node-emoji" style="font-size:10px">📅</text>
+      <text x="180" y="141" class="tree-name">Hoje</text>
+    </g>
+
+    <!-- REMESSAS: ramo superior esquerdo -->
+    <g class="hub-node tree-node" data-target="sheet-remessas" tabindex="0" role="button" aria-label="Abrir o diário de remessas">
+      <circle cx="58" cy="62" r="31" class="map-node-hit"/>
+      <circle cx="58" cy="62" r="21" class="tree-halo" fill="#BFA9EA" style="animation-delay:.8s"/>
+      <circle cx="58" cy="62" r="15" class="tree-sphere" fill="url(#gRem)"/>
+      <text x="58" y="66.5" class="map-node-emoji">✈️</text>
+      <text x="58" y="90" class="tree-name">Remessas</text>
+    </g>
+
+    <!-- SALÁRIO: ramo superior direito -->
+    <g class="hub-node tree-node" data-target="sheet-salario" tabindex="0" role="button" aria-label="Abrir o painel do app Salário">
+      <circle cx="302" cy="66" r="31" class="map-node-hit"/>
+      <circle cx="302" cy="66" r="21" class="tree-halo" fill="#A9DCAE" style="animation-delay:1.7s"/>
+      <circle cx="302" cy="66" r="15" class="tree-sphere" fill="url(#gSal)"/>
+      <text x="302" y="70.5" class="map-node-emoji">🌳</text>
+      <text x="302" y="94" class="tree-name">Salário</text>
+    </g>
+
+    <!-- MEU IR: ramo médio esquerdo -->
+    <g class="hub-node tree-node" data-target="sheet-ir" tabindex="0" role="button" aria-label="Abrir o painel do app Meu IR">
+      <circle cx="40" cy="168" r="31" class="map-node-hit"/>
+      <circle cx="40" cy="168" r="21" class="tree-halo" fill="#AECFEE" style="animation-delay:2.6s"/>
+      <circle cx="40" cy="168" r="15" class="tree-sphere" fill="url(#gIr)"/>
+      <text x="40" y="172.5" class="map-node-emoji">📊</text>
+      <text x="40" y="196" class="tree-name">Meu IR</text>
+    </g>
+
+    <!-- RECIBOS: ramo médio direito (alerta: selo de vencidas) -->
+    <g class="hub-node tree-node" data-target="sheet-recibos" tabindex="0" role="button" aria-label="Abrir o painel do app Recibos JP">
+      <circle cx="322" cy="172" r="31" class="map-node-hit"/>
+      <circle cx="322" cy="172" r="21" class="tree-halo" fill="#F0C078" style="animation-delay:3.4s"/>
+      <circle cx="322" cy="172" r="18" class="tree-ring"/>
+      <circle cx="322" cy="172" r="15" class="tree-sphere" fill="url(#gRec)"/>
+      <text x="322" y="176.5" class="map-node-emoji">🧾</text>
+      <text x="322" y="200" class="tree-name">Recibos</text>
+      <g class="node-badge" id="hubBadgeRecibos"><circle cx="337" cy="157" r="8.5"/><text x="337" y="160.5" id="hubBadgeRecibosText">!</text></g>
+    </g>
+
+    <!-- CORAÇÃO: Painel da Vida, abraçado pelo tronco -->
+    <g class="hub-node hub-center tree-heart" data-target="sheet-vida" tabindex="0" role="button" aria-label="Abrir o Painel da Vida, com os dados de todos os apps">
+      <circle cx="180" cy="210" r="40" class="map-node-hit"/>
+      <circle cx="180" cy="210" r="31" class="tree-halo heart-halo" fill="#FBE5BF"/>
+      <circle cx="180" cy="210" r="23" class="tree-sphere heart-sphere" fill="url(#gHeart)"/>
+      <g transform="translate(180,211)" stroke="#091835" stroke-width="2.4" fill="none" stroke-linecap="round">
         <path d="M0 13 V-3 M0 -3 C0 -9 -4.5 -10.8 -9 -12 M0 -3 C0 -9 4.5 -10.8 9 -12 M0 3 C-2.8 -0.5 -6.5 -1.2 -10 -0.5 M0 3 C2.8 -0.5 6.5 -1.2 10 -0.5"/>
       </g>
-      <circle cx="171" cy="98.6" r="2" fill="#091835"/><circle cx="189" cy="98.6" r="2" fill="#091835"/>
-      <circle cx="170" cy="110.5" r="1.7" fill="#091835"/><circle cx="190" cy="110.5" r="1.7" fill="#091835"/>
-      <path d="M180 90.5 l1.4 3.1 3.1 1.4 -3.1 1.4 -1.4 3.1 -1.4 -3.1 -3.1 -1.4 3.1 -1.4 Z" fill="#CD9264"/>
-      <text x="180" y="153" class="hub-center-label">SALRO</text>
-      <g id="hubNodeVidaSobra" hidden>
-        <rect class="map-node-pill" x="144" y="158" width="72" height="14.5" rx="7.25"/>
-        <text x="180" y="167.5" class="map-node-value" id="hubNodeVidaValue"></text>
-      </g>
+      <circle cx="171" cy="199.6" r="2" fill="#091835"/><circle cx="189" cy="199.6" r="2" fill="#091835"/>
+      <circle cx="170" cy="211.5" r="1.7" fill="#091835"/><circle cx="190" cy="211.5" r="1.7" fill="#091835"/>
+      <path d="M180 191.5 l1.4 3.1 3.1 1.4 -3.1 1.4 -1.4 3.1 -1.4 -3.1 -3.1 -1.4 3.1 -1.4 Z" fill="#CD9264"/>
+      <text x="180" y="249" class="tree-name heart-name">Painel da Vida</text>
     </g>
-    <g class="hub-node" data-target="sheet-salario" tabindex="0" role="button" aria-label="Abrir o painel do app Salário">
-      <circle cx="300" cy="40" r="27" class="map-node-hit"/>
-      <circle cx="300" cy="40" r="19" class="map-node-halo"/>
-      <circle cx="300" cy="40" r="13" class="map-node-circle"/>
-      <text x="300" y="44.5" class="map-node-emoji">🌳</text>
-      <text x="300" y="70" class="map-node-name">Salário</text>
-      <rect class="map-node-pill" x="268" y="71.5" width="64" height="14.5" rx="7.25"/>
-      <text x="300" y="81" class="map-node-value" id="hubNodeSalarioValue">—</text>
-      <g id="hubNodeSalarioSobra" hidden>
-        <rect class="map-node-pill" x="268" y="88" width="64" height="14.5" rx="7.25"/>
-        <text x="300" y="97.5" class="map-node-value" id="hubNodeSalarioSobraValue"></text>
-      </g>
-      <g id="hubNodeSalarioBanco" hidden>
-        <rect class="map-node-pill" x="258" y="104.5" width="84" height="14.5" rx="7.25"/>
-        <text x="300" y="114" class="map-node-value" id="hubNodeSalarioBancoValue"></text>
-      </g>
+
+    <!-- VENDAS: ramo inferior esquerdo -->
+    <g class="hub-node tree-node" data-target="sheet-vendas" tabindex="0" role="button" aria-label="Abrir o painel do app Salro Vendas">
+      <circle cx="66" cy="282" r="31" class="map-node-hit"/>
+      <circle cx="66" cy="282" r="21" class="tree-halo" fill="#EFD27E" style="animation-delay:4.2s"/>
+      <circle cx="66" cy="282" r="15" class="tree-sphere" fill="url(#gVen)"/>
+      <text x="66" y="286.5" class="map-node-emoji">💰</text>
+      <text x="66" y="310" class="tree-name">Vendas</text>
     </g>
-    <g class="hub-node" data-target="sheet-ir" tabindex="0" role="button" aria-label="Abrir o painel do app Meu IR">
-      <circle cx="38" cy="128" r="27" class="map-node-hit"/>
-      <circle cx="38" cy="128" r="19" class="map-node-halo"/>
-      <circle cx="38" cy="128" r="13" class="map-node-circle"/>
-      <text x="38" y="132.5" class="map-node-emoji">📊</text>
-      <text x="38" y="158" class="map-node-name">Meu IR</text>
-      <rect class="map-node-pill" x="6" y="159.5" width="64" height="14.5" rx="7.25"/>
-      <text x="38" y="169" class="map-node-value" id="hubNodeIrValue">—</text>
+
+    <!-- CHECKLIST: ramo inferior direito (alerta: selo de urgentes) -->
+    <g class="hub-node tree-node" data-target="sheet-checklist" tabindex="0" role="button" aria-label="Abrir o checklist Minha vida no Japão">
+      <circle cx="296" cy="286" r="31" class="map-node-hit"/>
+      <circle cx="296" cy="286" r="21" class="tree-halo" fill="#93DCCB" style="animation-delay:5s"/>
+      <circle cx="296" cy="286" r="18" class="tree-ring"/>
+      <circle cx="296" cy="286" r="15" class="tree-sphere" fill="url(#gChk)"/>
+      <text x="296" y="290.5" class="map-node-emoji">✅</text>
+      <text x="296" y="314" class="tree-name">Checklist</text>
+      <g class="node-badge" id="hubBadgeChecklist"><circle cx="311" cy="271" r="8.5"/><text x="311" y="274.5" id="hubBadgeChecklistText">!</text></g>
     </g>
-    <g class="hub-node" data-target="sheet-recibos" tabindex="0" role="button" aria-label="Abrir o painel do app Recibos JP">
-      <circle cx="324" cy="132" r="27" class="map-node-hit"/>
-      <circle cx="324" cy="132" r="19" class="map-node-halo"/>
-      <circle cx="324" cy="132" r="13" class="map-node-circle"/>
-      <text x="324" y="136.5" class="map-node-emoji">🧾</text>
-      <text x="324" y="162" class="map-node-name">Recibos</text>
-      <rect class="map-node-pill" x="294" y="163.5" width="60" height="14.5" rx="7.25"/>
-      <text x="324" y="173" class="map-node-value" id="hubNodeRecibosValue">—</text>
-      <g class="node-badge" id="hubBadgeRecibos"><circle cx="339" cy="117" r="8.5"/><text x="339" y="120.5" id="hubBadgeRecibosText">!</text></g>
+
+    <!-- ANUAIS PREVISTAS: fruto novo do ramo jovem (direito inferior) -->
+    <g class="hub-node tree-node tree-anuais" data-target="sheet-vida" data-anchor="anuaisCard" tabindex="0" role="button" aria-label="Abrir as Anuais Previstas no Painel da Vida">
+      <circle cx="238" cy="348" r="29" class="map-node-hit"/>
+      <circle cx="238" cy="348" r="17" class="tree-halo" fill="#82D8D2" style="animation-delay:5.7s"/>
+      <circle cx="238" cy="348" r="14.5" class="tree-ring"/>
+      <circle cx="238" cy="348" r="12" class="tree-sphere" fill="url(#gAnu)"/>
+      <text x="238" y="352" class="map-node-emoji" style="font-size:10.5px">🗓</text>
+      <text x="238" y="373" class="tree-name">Anuais Previstas</text>
     </g>
-    <g class="hub-node" data-target="sheet-vendas" tabindex="0" role="button" aria-label="Abrir o painel do app Salro Vendas">
-      <circle cx="70" cy="204" r="27" class="map-node-hit"/>
-      <circle cx="70" cy="204" r="19" class="map-node-halo"/>
-      <circle cx="70" cy="204" r="13" class="map-node-circle"/>
-      <text x="70" y="208.5" class="map-node-emoji">💰</text>
-      <text x="70" y="234" class="map-node-name">Vendas</text>
-      <rect class="map-node-pill" x="38" y="235.5" width="64" height="14.5" rx="7.25"/>
-      <text x="70" y="245" class="map-node-value" id="hubNodeVendasValue">—</text>
+
+    <!-- RAÍZES: os fundamentos — Senhas (esquerda) e Conexões (direita) -->
+    <g class="hub-node tree-root" data-target="sheet-cofre" tabindex="0" role="button" aria-label="Abrir o cofre de senhas">
+      <circle cx="96" cy="398" r="27" class="map-node-hit"/>
+      <circle cx="96" cy="398" r="15" class="tree-halo root-halo" fill="#7A8CA8"/>
+      <circle cx="96" cy="398" r="11" class="tree-sphere root-sphere" fill="url(#gRoot)"/>
+      <text x="96" y="402" class="map-node-emoji" style="font-size:10px">🔐</text>
+      <text x="96" y="423" class="tree-name root-name">Senhas</text>
     </g>
-    <g class="hub-node" data-target="sheet-checklist" tabindex="0" role="button" aria-label="Abrir o checklist Minha vida no Japão">
-      <circle cx="294" cy="206" r="27" class="map-node-hit"/>
-      <circle cx="294" cy="206" r="19" class="map-node-halo"/>
-      <circle cx="294" cy="206" r="13" class="map-node-circle"/>
-      <text x="294" y="210.5" class="map-node-emoji">✅</text>
-      <text x="294" y="236" class="map-node-name">Checklist</text>
-      <rect class="map-node-pill" x="255" y="237.5" width="78" height="14.5" rx="7.25"/>
-      <text x="294" y="247" class="map-node-value" id="hubNodeChecklistValue">—</text>
-      <g class="node-badge" id="hubBadgeChecklist"><circle cx="309" cy="191" r="8.5"/><text x="309" y="194.5" id="hubBadgeChecklistText">!</text></g>
-    </g>
-    <g class="hub-node" data-target="sheet-cofre" tabindex="0" role="button" aria-label="Abrir o cofre de senhas">
-      <circle cx="180" cy="208" r="27" class="map-node-hit"/>
-      <circle cx="180" cy="208" r="19" class="map-node-halo"/>
-      <circle cx="180" cy="208" r="13" class="map-node-circle"/>
-      <text x="180" y="212.5" class="map-node-emoji">🔐</text>
-      <text x="180" y="238" class="map-node-name">Senhas</text>
-      <rect class="map-node-pill" x="148" y="239.5" width="64" height="14.5" rx="7.25"/>
-      <text x="180" y="249" class="map-node-value">4 pontes</text>
-    </g>
-    <g class="hub-node" data-target="sheet-remessas" tabindex="0" role="button" aria-label="Abrir o diário de remessas">
-      <circle cx="58" cy="38" r="27" class="map-node-hit"/>
-      <circle cx="58" cy="38" r="19" class="map-node-halo"/>
-      <circle cx="58" cy="38" r="13" class="map-node-circle"/>
-      <text x="58" y="42.5" class="map-node-emoji">✈️</text>
-      <text x="58" y="68" class="map-node-name">Remessas</text>
-      <rect class="map-node-pill" x="24" y="69.5" width="68" height="14.5" rx="7.25"/>
-      <text x="58" y="79" class="map-node-value" id="hubNodeRemessasValue">—</text>
+    <g class="hub-node tree-root tree-root-conexoes" data-target="sheet-conexoes" tabindex="0" role="button" aria-label="Abrir as Conexões e configurações das pontes">
+      <circle cx="264" cy="398" r="27" class="map-node-hit"/>
+      <circle cx="264" cy="398" r="15" class="tree-halo root-halo" fill="#7A8CA8"/>
+      <circle cx="264" cy="398" r="17" class="tree-ring"/>
+      <circle cx="264" cy="398" r="11" class="tree-sphere root-sphere" fill="url(#gRoot)"/>
+      <text x="264" y="402" class="map-node-emoji" style="font-size:10px">⚙️</text>
+      <text x="264" y="423" class="tree-name root-name">Conexões</text>
     </g>
   </svg>
   </div>
-  <p class="hub-hint">Toque num ponto do mapa para abrir o painel — ou no menu ☰, no canto.</p>
+  <p class="hub-hint">Toque num fruto da árvore para abrir o painel — ou no menu ☰, no canto.</p>
 </header>
 
 <!-- MENU LATERAL -->
@@ -147,7 +281,7 @@
     <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
     <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
   </div>
-  <p class="drawer-version"><span class="version-tag">v2.8.0</span></p>
+  <p class="drawer-version"><span class="version-tag">v3.0.0</span></p>
   <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
   <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
   <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
@@ -157,10 +291,11 @@
   <button type="button" class="drawer-item" data-sheet="sheet-vendas">💰 Vendas</button>
   <button type="button" class="drawer-item" data-sheet="sheet-checklist">✅ Checklist — Minha vida no Japão</button>
   <button type="button" class="drawer-item" data-sheet="sheet-cofre">🔐 Cofre de senhas</button>
+  <button type="button" class="drawer-item" data-sheet="sheet-config">⚙️ Configurações — pontes e manual</button>
   <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
   <hr class="sep">
   <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v2.8.0</p>
+  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.0.0</p>
 </nav>
 <div id="backdrop" class="backdrop" hidden></div>
 
@@ -468,6 +603,70 @@
           <a class="btn-accent btn-link" href="shortcuts://run-shortcut?name=Abrir%20Senhas">Abrir o app Senhas</a>
         </div>
         <p class="fineprint">O botão usa um atalho seu chamado <strong>“Abrir Senhas”</strong> (cria uma única vez: app Atalhos → + → ação “Abrir App” → escolher <strong>Senhas</strong> → renomear o atalho para “Abrir Senhas”). A Central nunca lê suas senhas — o botão só abre o app.</p>
+      </div>
+    </div>
+  </div>
+  <!-- PAINEL: CONFIGURAÇÕES (o tronco da árvore abre aqui) -->
+  <div class="sheet" id="sheet-config" hidden role="dialog" aria-label="Configurações">
+    <div class="sheet-head"><h2>⚙️ Configurações</h2><button type="button" class="sheet-close" data-close aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <div class="glass-card">
+        <h3 class="card-title">🔗 Pontes e conexões</h3>
+        <p class="fineprint top">É nas Conexões que você cola o link e a chave de cada ponte, exporta a planilha (.xlsx) e liga o modo demonstração. As chaves das pontes ficam guardadas no app Senhas do iPhone — a Central nunca lê suas senhas, o Cofre só abre o app.</p>
+        <div class="conn-actions">
+          <button type="button" class="btn-accent" data-open-sheet="sheet-conexoes">⚙️ Abrir Conexões</button>
+          <button type="button" class="btn-ghost" data-open-sheet="sheet-cofre">🔐 Abrir o Cofre de senhas</button>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">📖 Manual do app</h3>
+        <p class="fineprint top">O guia rápido da Central: o que cada fruto da árvore significa, onde ficam os valores e o que fazer quando uma esfera pulsa.</p>
+        <div class="conn-actions">
+          <button type="button" class="btn-accent" data-open-sheet="sheet-manual">📖 Abrir o manual da Central</button>
+        </div>
+      </div>
+      <p class="fineprint">Salro Central v3.0.0 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
+    </div>
+  </div>
+
+  <!-- PAINEL: MANUAL DA CENTRAL (guia rápido — primeira página do manual dos apps) -->
+  <div class="sheet" id="sheet-manual" hidden role="dialog" aria-label="Manual da Central">
+    <div class="sheet-head"><h2>📖 Manual da Central</h2><button type="button" class="sheet-close" data-close aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <div class="glass-card">
+        <h3 class="card-title">🌳 A árvore é o mapa</h3>
+        <p class="fineprint top">A tela inicial da Central é a árvore da Salro. Cada fruto é um mundo (um app ou uma área da vida) — toque no fruto para abrir o painel dele. As esferas são limpas de propósito: na árvore só aparecem o <strong>nome</strong> de cada mundo e os <strong>alertas</strong>; todos os valores ficam dentro dos painéis, a um toque de distância.</p>
+        <p class="fineprint">O <strong>coração</strong>, no tronco, é o Painel da Vida — o resumo de tudo. A <strong>faísca</strong> no topo é a meta Liberdade Financeira. As <strong>raízes</strong> são os fundamentos: Senhas e Conexões. Tocar no <strong>tronco</strong> abre as Configurações — é aqui que este manual mora.</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">🍎 Cada fruto, um mundo</h3>
+        <div class="bill-row"><span class="bill-name">📈 Painel da Vida (coração)</span><span class="bill-meta">entra, sai e sobra do mês e do ano</span></div>
+        <div class="bill-row"><span class="bill-name">✦ Liberdade (faísca)</span><span class="bill-meta">a meta de R$ 2 milhões, no Painel da Vida</span></div>
+        <div class="bill-row"><span class="bill-name">📅 Hoje</span><span class="bill-meta">o que precisa de atenção e o resumo do dia</span></div>
+        <div class="bill-row"><span class="bill-name">🌳 Salário</span><span class="bill-meta">líquido do mês, saldo e o banco estimado</span></div>
+        <div class="bill-row"><span class="bill-name">✈️ Remessas</span><span class="bill-meta">o diário de envios Japão → Brasil (Wise)</span></div>
+        <div class="bill-row"><span class="bill-name">📊 Meu IR</span><span class="bill-meta">carteira e proventos do Brasil, em R$</span></div>
+        <div class="bill-row"><span class="bill-name">🧾 Recibos</span><span class="bill-meta">gasto do mês, contas e vencimentos, em ¥</span></div>
+        <div class="bill-row"><span class="bill-name">💰 Vendas</span><span class="bill-meta">vendas e lucro dos produtos, em R$</span></div>
+        <div class="bill-row"><span class="bill-name">✅ Checklist</span><span class="bill-meta">a lista da vida no Japão e os comprovantes</span></div>
+        <div class="bill-row"><span class="bill-name">🗓 Anuais Previstas</span><span class="bill-meta">despesas do ano e a provisão do mês, no Painel da Vida</span></div>
+        <div class="bill-row"><span class="bill-name">🔐 Senhas (raiz)</span><span class="bill-meta">abre o app Senhas do iPhone</span></div>
+        <div class="bill-row"><span class="bill-name">⚙️ Conexões (raiz)</span><span class="bill-meta">as pontes que ligam os apps à Central</span></div>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">🔔 Quando uma esfera pulsa</h3>
+        <p class="fineprint top"><strong>Selo vermelho com número</strong> é contagem: no Recibos, contas vencidas; no Checklist, itens vencendo em até 3 dias.</p>
+        <p class="fineprint"><strong>Pulso sem selo</strong> é aviso: no Hoje, algo vence em até 3 dias ou há conta vencida; nas Anuais Previstas, uma cobrança do ano está a até 2 meses de distância; nas Conexões, alguma ponte deu erro de leitura — abra a folha para ver qual. E se o <strong>coração apertar</strong> (pulso vermelho), a sobra do mês está negativa.</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">🔢 Valores, moedas e estimativas</h3>
+        <p class="fineprint top">Valores em <strong>¥ e R$ ficam sempre separados</strong>, sem conversão e sem soma entre moedas. Tudo que é estimativa vem marcado com <strong>(estimativa)</strong> — a provisão das despesas anuais, a sobra livre e o saldo do banco: são valores de planejamento, não exatos, e podem mudar quando a cobrança oficial chegar.</p>
+        <p class="fineprint">Se um valor não bater, confira se todos os recibos do mês foram lançados no app Recibos — a Central mostra o que os apps registraram, e o que um app não registra ela não inventa: aparece "—".</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">⚙️ Pontes: como ligar um app</h3>
+        <p class="fineprint top">Abra <strong>⚙️ Conexões</strong> (pela raiz da árvore, pelo tronco em Configurações ou pelo menu ☰) e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. Ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
+        <p class="fineprint">Você está usando a <strong>Salro Central v3.0.0</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
       </div>
     </div>
   </div>
