@@ -79,8 +79,10 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
    com halo Tan sobre o Marinho profundo, frutos-esfera com cor de
    identidade própria. Esferas CLEAN: só nome + alerta — os valores
    moram nas folhas. Movimento só em opacity/transform. */
-.tree-branch path{fill:none;stroke:var(--cream);stroke-width:2.1;stroke-linecap:round;opacity:.72}
-.tree-branch-glow path{fill:none;stroke:var(--copper);stroke-width:6;stroke-linecap:round;opacity:.14}
+/* v3.0.1: a madeira virou forma orgânica PREENCHIDA (gradiente
+   de luz quente), não mais traço reto de largura uniforme */
+.tree-branch path{fill:url(#woodGrad);opacity:.96}
+.tree-branch-glow path{fill:var(--copper);opacity:.15;filter:blur(3px)}
 .tree-wood .tree-branch path:first-child{stroke-width:4}
 .tree-wood .tree-branch-glow path:first-child{stroke-width:9}
 .hub-node{cursor:pointer;outline:none}
@@ -93,12 +95,19 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .hub-node:hover .tree-sphere,.hub-node:focus .tree-sphere{filter:drop-shadow(0 0 11px rgba(251,229,191,.65))}
 .hub-node:focus .tree-sphere{stroke:var(--copper);stroke-width:2}
 .tree-sphere.root-sphere{stroke:rgba(251,229,191,.35);filter:drop-shadow(0 0 4px rgba(122,140,168,.4))}
+/* v3.0.1: nomes da árvore SEMPRE em Creme #FBE5BF, com hex literal
+   (sem var()) e halo fino. Na v3.0.0 a leitura dependia de
+   var(--paper) + paint-order com contorno escuro de 2.8px sobre
+   texto de 10.5px — no aparelho os nomes saíam pretos. A regra
+   guarda-chuva cobre todo texto do SVG da árvore. */
+#hubSvg text{fill:#FBE5BF}
+#hubSvg .node-badge text{fill:#fff}
 .tree-name{
-  text-anchor:middle;font-size:10.5px;font-weight:700;fill:var(--paper);
-  paint-order:stroke;stroke:rgba(9,24,53,.9);stroke-width:2.8px;stroke-linejoin:round;
+  text-anchor:middle;font-size:10.5px;font-weight:700;fill:#FBE5BF;
+  paint-order:stroke;stroke:rgba(9,24,53,.9);stroke-width:1.3px;stroke-linejoin:round;
 }
 .tree-name.heart-name{font-size:11.5px}
-.tree-name.root-name{fill:var(--muted);font-size:10px}
+.tree-name.root-name{fill:#FBE5BF;font-size:10px}
 .tree-spark-star{fill:var(--copper);filter:drop-shadow(0 0 9px rgba(205,146,100,.95));animation:sparkBreath 6s ease-in-out infinite}
 @keyframes sparkBreath{0%,100%{opacity:.78}50%{opacity:1}}
 .tree-spark .tree-halo{fill:var(--copper);fill-opacity:.28}
@@ -115,7 +124,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .node-badge circle{fill:#d64545;stroke:#091835;stroke-width:1.2}
 .node-badge text{fill:#fff;font-size:9px;font-weight:800;text-anchor:middle}
 .rem-form .conn-label:first-child{margin-top:4px}
-.map-node-emoji{text-anchor:middle;font-size:12.5px}
+.map-node-emoji{text-anchor:middle;font-size:12.5px;fill:#FBE5BF}
 /* seiva de luz: partículas subindo pelos ramos; sem animação,
    ficam invisíveis (opacity base 0) — vale pro reduced-motion */
 .sap{fill:var(--cream);opacity:0;animation:sapRise 11s linear infinite}
