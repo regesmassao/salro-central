@@ -432,6 +432,32 @@ const SalroCalc = (() => {
     };
   }
 
+  /* ---- Anuais previstas: despesas que chegam uma vez por ano
+     (juminzei, seguro...), guardadas na Central (central-anuais).
+     Cada item tem o valor do ANO e o mês da cobrança; a provisão
+     mensal é valor ÷ 12, arredondada por item — e o total do mês
+     é a soma das provisões exibidas (o que a pessoa vê é o que
+     soma). São ESTIMATIVAS de planejamento, nunca valores
+     exatos: o valor oficial pode mudar quando a cobrança chegar
+     (regra dele, 2026-12-02). Item sem nome ou sem valor positivo
+     não conta — não inventa provisão. */
+  const MESES_FULL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function anuaisSummary(list) {
+    const items = (Array.isArray(list) ? list : [])
+      .filter((a) => a && typeof a.name === 'string' && a.name.trim() && isFinite(Number(a.amountYear)) && Number(a.amountYear) > 0)
+      .map((a) => {
+        const amountYear = Math.round(Number(a.amountYear));
+        const dm = Number(a.dueMonth);
+        return {
+          id: a.id, name: a.name.trim(), amountYear,
+          dueMonth: isFinite(dm) && dm >= 1 && dm <= 12 ? Math.round(dm) : null,
+          note: typeof a.note === 'string' ? a.note : '',
+          provisao: Math.round(amountYear / 12)
+        };
+      });
+    return { items, provisaoMes: items.reduce((s, a) => s + a.provisao, 0) };
+  }
+
   function painelVida(opts) {
     const now = (opts && opts.now) || new Date();
     const ym = ymOf(now);
@@ -441,6 +467,7 @@ const SalroCalc = (() => {
     const irData = (opts && opts.irData) || null;
     const venData = (opts && opts.venData) || null;
     const remessas = (opts && Array.isArray(opts.remessas)) ? opts.remessas : [];
+    const anuais = anuaisSummary(opts && opts.anuais);
 
     /* ---------- Bloco ¥ ---------- */
     const firstRecYm = recData ? recibosFirstYm(recData) : null;
@@ -502,7 +529,16 @@ const SalroCalc = (() => {
         sobraPct: ySobra != null && yNetBoth.total > 0 ? (ySobra / yNetBoth.total) * 100 : null
       },
       yoy: { net: yoyPair('net'), saiu: yoyPair('saiu') },
-      remessas: { count: remessas.length, jpy: remessas.reduce((s, r) => s + (Number(r && r.jpy) || 0), 0) }
+      remessas: { count: remessas.length, jpy: remessas.reduce((s, r) => s + (Number(r && r.jpy) || 0), 0) },
+      /* Anuais previstas (v2.8.0): a provisão do mês e a Sobra
+         livre (Sobra − provisão). A Sobra oficial NÃO muda —
+         a livre é uma leitura a mais, sempre estimativa. Sem
+         itens ou sem Sobra, sobraLivre é null e a tela não
+         mostra as linhas. */
+      anuais: {
+        items: anuais.items, provisaoMes: anuais.provisaoMes,
+        sobraLivre: anuais.items.length && cur.sobra != null ? cur.sobra - anuais.provisaoMes : null
+      }
     };
 
     /* ---------- Bloco R$ ---------- */
@@ -686,6 +722,15 @@ const SalroCalc = (() => {
       compRows.push([c.pagoEm || '', c.favorecido || '', c.emissor || '', c.valorBrl != null ? round2(c.valorBrl) : '', c.vencimento || '']);
     });
     sheets.push({ name: 'Comprovantes R$', rows: compRows });
+    /* Anuais Previstas (v2.8.0): só entra quando o chamador passa
+       a lista (a Central passa sempre; é ¥, planilha própria). */
+    if (Array.isArray(o.anuais)) {
+      const anRows = [['Nome', 'Valor do ano (¥)', 'Provisão por mês (¥)', 'Mês da cobrança', 'Observação']];
+      anuaisSummary(o.anuais).items.forEach((a) => {
+        anRows.push([a.name, a.amountYear, a.provisao, a.dueMonth ? MESES_FULL[a.dueMonth - 1] : '', a.note]);
+      });
+      sheets.push({ name: 'Anuais Previstas', rows: anRows });
+    }
     return sheets;
   }
   function buildXlsx(sheets) {
@@ -796,7 +841,7 @@ const SalroCalc = (() => {
     ].join('\n');
   }
 
-  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, excelData, buildXlsx };
+  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SalroCalc;
@@ -813,7 +858,8 @@ if (typeof document !== 'undefined') (() => {
     cacheSal: 'central-cache-salario', cacheIr: 'central-cache-ir', cacheRec: 'central-cache-recibos',
     cacheVen: 'central-cache-vendas', cacheWise: 'central-wise',
     checklist: 'central-checklist', demo: 'central-demo', remessas: 'central-remessas',
-    saques: 'central-saques', comprovantes: 'central-comprovantes'
+    saques: 'central-saques', comprovantes: 'central-comprovantes',
+    anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas'
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -1518,9 +1564,34 @@ if (typeof document !== 'undefined') (() => {
     { id: 'seed-aluguel', text: 'Aluguel de dezembro — ¥90.000 (confirmar dia e forma de pagamento)', due: null, done: false },
     { id: 'seed-contrato', text: 'Documento de correção do contrato — aguardando a administradora', due: null, done: false }
   ];
+  /* Sementes NOVAS do checklist (v2.8.0): entram UMA vez na
+     lista de quem já usa o app, pelo merge em loadChecklist —
+     o marcador central-seeds-aplicadas guarda os ids já
+     aplicados, então item que ele apagar NÃO ressuscita, e os
+     itens dele nunca são alterados pelo merge. Rotulagem do
+     juminzei (pedido dele): ano em que a cobrança VEM + ano da
+     renda a que ela se refere — ninguém é pego de surpresa. */
+  const SEED_NOVOS = [
+    { id: 'seed-jum-samukawa-2', text: 'Juminzei de Samukawa — 2ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2026-12-31', done: false },
+    { id: 'seed-jum-samukawa-3', text: 'Juminzei de Samukawa — 3ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2027-01-31', done: false },
+    { id: 'seed-jum-samukawa-4', text: 'Juminzei de Samukawa — 4ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2027-02-28', done: false },
+    { id: 'seed-jum-2027', text: 'Juminzei 2027 — referente à renda de 2026: a cobrança chega ~junho/2027; guardar ¥30.000/mês (estimativa)', due: null, done: false }
+  ];
   function loadChecklist() {
     let items = store.get(LS.checklist, null);
     if (!Array.isArray(items)) { items = SEED.slice(); store.set(LS.checklist, items); }
+    const marcadas = store.get(LS.seedsAplicadas, null);
+    const aplicadas = Array.isArray(marcadas) ? marcadas.slice() : [];
+    let mudou = false;
+    SEED_NOVOS.forEach((s) => {
+      if (aplicadas.indexOf(s.id) >= 0) return;
+      if (!items.some((i) => i.id === s.id)) {
+        items.push({ id: s.id, text: s.text, due: s.due, done: false });
+      }
+      aplicadas.push(s.id);
+      mudou = true;
+    });
+    if (mudou) { store.set(LS.checklist, items); store.set(LS.seedsAplicadas, aplicadas); }
     return items;
   }
   function saveChecklist(items) { store.set(LS.checklist, items); renderChecklist(); }
@@ -1555,6 +1626,55 @@ if (typeof document !== 'undefined') (() => {
     const urgent = items.filter((i) => !i.done && i.due && daysUntil(i.due) !== null && daysUntil(i.due) <= 3).length;
     setNodeAlert('sheet-checklist', urgent > 0, 'hubBadgeChecklist', 'hubBadgeChecklistText', urgent);
     renderHoje();
+  }
+
+  /* ---------- Anuais previstas (v2.8.0) ----------
+     Despesas que chegam uma vez por ano, guardadas SÓ na
+     Central (central-anuais, neste aparelho). A semente nasce
+     UMA vez — quando a chave ainda não existe; se ele apagar
+     tudo, a lista fica vazia e a semente NÃO volta. Tudo aqui
+     é ESTIMATIVA de planejamento (regra dele, 2026-12-02):
+     a área mostra a nota fixa, e o Painel da Vida marca as
+     linhas de provisão e de sobra livre como estimativa. */
+  const ANUAIS_SEED = [
+    { id: 'anual-juminzei-2027', name: 'Juminzei — referente à renda de 2026 (estimativa)', amountYear: 360000, dueMonth: 6, note: 'ESTIMATIVA (¥30.000/mês) — refinar com o Gensen; a cobrança chega em junho de 2027' },
+    { id: 'anual-renovacao-contrato', name: 'Renovação do contrato — taxa + seguro incêndio (estimativa)', amountYear: 53500, dueMonth: 10, note: 'Pacote de 2 anos estimado em ¥107.000 (taxa de renovação ¥85.000 + seguro incêndio ¥22.000), dividido por ano pra provisão mensal. ESTIMATIVA — a taxa de renovação ainda será confirmada no contrato.' },
+    { id: 'anual-limpeza-saida', name: 'Limpeza de saída do apartamento — pior caso (estimativa)', amountYear: 39000, dueMonth: 10, note: 'Meta total ¥78.000 (limpeza ¥66.000 + ar-condicionado ¥12.000, pior caso da cláusula). Provisão de metade por ano, pensando em ~2 anos. ESTIMATIVA.' }
+  ];
+  const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function loadAnuais() {
+    let items = store.get(LS.anuais, null);
+    if (!Array.isArray(items)) {
+      items = ANUAIS_SEED.slice();
+      store.set(LS.anuais, items);
+    }
+    return items;
+  }
+  function saveAnuais(list) { store.set(LS.anuais, list); renderAnuais(); renderVida(); }
+  function renderAnuais() {
+    const box = $('anuaisList');
+    if (!box) return;
+    const sum = SalroCalc.anuaisSummary(loadAnuais());
+    if (!sum.items.length) {
+      box.innerHTML = '<p class="chart-empty">Nenhuma despesa anual prevista ainda — adicione a primeira no formulário abaixo.</p>';
+      return;
+    }
+    box.innerHTML = '<ul class="check-list">' + sum.items.map((it) =>
+      '<li class="check-item"><div class="check-body"><div class="check-text"></div>' +
+      '<div class="check-due">' + SalroCalc.fmtJPY(it.amountYear) + '/ano · provisão ' + SalroCalc.fmtJPY(it.provisao) + '/mês' +
+      (it.dueMonth ? ' · cobrança em ' + MESES_NOME[it.dueMonth - 1] : ' · sem mês de cobrança definido') + '</div>' +
+      (it.note ? '<div class="check-due anuais-note"></div>' : '') +
+      '</div>' +
+      '<button type="button" class="btn-ghost anuais-edit" data-anual-edit="' + it.id + '">Editar</button>' +
+      '<button type="button" class="check-del" data-anual-del="' + it.id + '" aria-label="Excluir despesa anual">✕</button></li>'
+    ).join('') + '</ul>' +
+    '<div class="bill-row total"><span class="bill-name">Provisão total (estimativa)</span><span class="bill-meta">' + SalroCalc.fmtJPY(sum.provisaoMes) + '/mês</span></div>';
+    // nome e observação via textContent (nunca innerHTML com texto do usuário)
+    box.querySelectorAll('.check-item').forEach((li, i) => {
+      li.querySelector('.check-text').textContent = sum.items[i].name;
+      const n = li.querySelector('.anuais-note');
+      if (n) n.textContent = sum.items[i].note;
+    });
   }
 
   /* ---------- Painel Hoje ---------- */
@@ -1645,7 +1765,7 @@ if (typeof document !== 'undefined') (() => {
     const irData = irSt.kind === 'ok' ? irSt.resp.data : null;
     const venData = venSt.kind === 'ok' ? venSt.resp.data : null;
     const C = SalroCalc;
-    const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, now: new Date() });
+    const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, anuais: loadAnuais(), now: new Date() });
     const m = p.yen.month, yr = p.yen.year;
 
     /* ----- bloco ¥ ----- */
@@ -1680,7 +1800,20 @@ if (typeof document !== 'undefined') (() => {
     if (m.sobraPct != null) {
       yh += '<div class="glass-card kpi-card"><div class="kpi-label">✦ Sobra · ' + m.label + ' (¥)</div>' +
         '<div class="kpi-value hero' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + '</div>' +
-        '<div class="kpi-sub">sobra de <strong class="' + C.moneyClass(m.sobraPct, 'total') + '">' + C.fmtPctPlain(m.sobraPct) + '</strong> do líquido do mês — a métrica para fazer subir, mês a mês 📈</div></div>';
+        '<div class="kpi-sub">sobra de <strong class="' + C.moneyClass(m.sobraPct, 'total') + '">' + C.fmtPctPlain(m.sobraPct) + '</strong> do líquido do mês — a métrica para fazer subir, mês a mês 📈</div>';
+      /* Anuais previstas (v2.8.0): a provisão do mês é o que
+         precisa ser guardado pras despesas do ano — a "Sobra
+         livre" é a sobra DEPOIS dela. A Sobra oficial (acima)
+         não muda. As duas linhas são ESTIMATIVA (regra dele):
+         a provisão sai em vermelho claro (dinheiro que sai) e
+         a sobra livre segue a cor de saldo (verde/vermelho).
+         Sem itens em anuais, as linhas não aparecem. */
+      const anV = p.yen.anuais;
+      if (anV && anV.items.length && anV.sobraLivre != null) {
+        yh += '<div class="bill-row"><span class="bill-name">Provisão de anuais (estimativa)</span><span class="bill-meta' + mCls(anV.provisaoMes, 'out') + '">−' + C.fmtJPY(anV.provisaoMes) + '/mês</span></div>' +
+          '<div class="bill-row total"><span class="bill-name">Sobra livre (estimativa)</span><span class="bill-meta' + mCls(anV.sobraLivre, 'total') + '">' + C.fmtJPY(anV.sobraLivre) + '</span></div>';
+      }
+      yh += '</div>';
     }
     if (p.yen.serie.some((x) => x.sobraPct != null)) {
       const maxAbs = Math.max.apply(null, p.yen.serie.filter((x) => x.sobraPct != null).map((x) => Math.abs(x.sobraPct)).concat([1]));
@@ -2369,6 +2502,74 @@ if (typeof document !== 'undefined') (() => {
       });
     }
 
+    // anuais previstas: adicionar / editar / excluir (a lista e o
+    // formulário moram na folha do Painel da Vida)
+    const anuaisForm = $('anuaisForm');
+    if (anuaisForm) {
+      renderAnuais();
+      const resetAnuaisForm = () => {
+        anuaisForm.reset();
+        $('anuaisEditId').value = '';
+        $('anuaisSubmit').textContent = 'Adicionar anual';
+        $('anuaisCancelEdit').hidden = true;
+      };
+      anuaisForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('anuaisName').value.trim();
+        const amountYear = Math.round(Number($('anuaisAmount').value));
+        const dmVal = $('anuaisMonth').value;
+        const dueMonth = dmVal ? Number(dmVal) : null;
+        const note = $('anuaisNote').value.trim();
+        if (!name || !(amountYear > 0)) {
+          $('anuaisStatus').textContent = 'Preencha o nome e o valor do ano (¥).';
+          return;
+        }
+        const list = loadAnuais();
+        const editId = $('anuaisEditId').value;
+        const alvo = editId ? list.find((a) => a.id === editId) : null;
+        if (alvo) {
+          alvo.name = name; alvo.amountYear = amountYear; alvo.dueMonth = dueMonth; alvo.note = note;
+          $('anuaisStatus').textContent = 'Despesa anual atualizada ✔ (valor estimado — a provisão do Painel já usa o novo valor)';
+        } else {
+          list.push({
+            id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 999),
+            name, amountYear, dueMonth, note
+          });
+          $('anuaisStatus').textContent = 'Despesa anual adicionada ✔ (valor estimado — a provisão já entrou no Painel)';
+        }
+        saveAnuais(list);
+        resetAnuaisForm();
+      });
+      $('anuaisCancelEdit').addEventListener('click', resetAnuaisForm);
+      $('anuaisList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-anual-edit]');
+        if (editBtn) {
+          const it = loadAnuais().find((a) => a.id === editBtn.getAttribute('data-anual-edit'));
+          if (!it) return;
+          $('anuaisEditId').value = it.id;
+          $('anuaisName').value = it.name;
+          $('anuaisAmount').value = it.amountYear;
+          $('anuaisMonth').value = it.dueMonth ? String(it.dueMonth) : '';
+          $('anuaisNote').value = it.note || '';
+          $('anuaisSubmit').textContent = 'Salvar alterações';
+          $('anuaisCancelEdit').hidden = false;
+          $('anuaisStatus').textContent = 'Editando "' + it.name + '" — altere os campos e toque em Salvar alterações.';
+          $('anuaisName').focus();
+          return;
+        }
+        const delBtn = e.target.closest('[data-anual-del]');
+        if (delBtn) {
+          const it = loadAnuais().find((a) => a.id === delBtn.getAttribute('data-anual-del'));
+          if (!it) return;
+          // ação destrutiva pede fricção: confirma antes de apagar
+          if (!window.confirm('Excluir a despesa anual "' + it.name + '"? A provisão dela sai do Painel.')) return;
+          if ($('anuaisEditId').value === it.id) resetAnuaisForm();
+          saveAnuais(loadAnuais().filter((a) => a.id !== it.id));
+          $('anuaisStatus').textContent = 'Despesa anual excluída ✔';
+        }
+      });
+    }
+
     // Exportar Excel consolidado: gerado no aparelho, a partir
     // dos dados que a Central está lendo (¥ e R$ separados)
     const excelBtn = $('excelExport');
@@ -2383,7 +2584,8 @@ if (typeof document !== 'undefined') (() => {
         const sheets = SalroCalc.excelData({
           salInner: salData && salData.data ? salData.data : null,
           recData: inner('rec'), irData: inner('ir'), venData: inner('ven'),
-          remessas: mergedRemessas().list, comprovantes: loadComprovantes(), now: new Date()
+          remessas: mergedRemessas().list, comprovantes: loadComprovantes(),
+          anuais: loadAnuais(), now: new Date()
         });
         const bytes = SalroCalc.buildXlsx(sheets);
         const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

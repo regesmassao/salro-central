@@ -227,6 +227,10 @@ g.hub-node:nth-of-type(6) .map-node-halo{animation-delay:2.1s}
 .check-due.overdue{color:var(--danger);font-weight:700}
 .check-del{flex:none;background:none;border:none;color:var(--faint);font-size:16px;padding:2px 4px;cursor:pointer;transition:color .2s,opacity .15s}
 .check-del:active{opacity:.6}
+
+/* anuais previstas (v2.8.0): botão Editar e observação do item */
+.anuais-edit{flex:none;align-self:center;font-size:12.5px;padding:6px 10px}
+.anuais-note{font-style:italic}
 .check-empty{font-size:13.5px;color:var(--faint);padding:6px 2px}
 .check-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .check-form input[type=text]{flex:1 1 150px}
@@ -236,7 +240,7 @@ g.hub-node:nth-of-type(6) .map-node-halo{animation-delay:2.1s}
 .fineprint.top{margin:0 0 6px}
 
 /* ---------- Formulários / botões ---------- */
-input[type=text],input[type=url],input[type=date],input[type=number],textarea{
+input[type=text],input[type=url],input[type=date],input[type=number],textarea,select{
   background:rgba(9,24,53,.55);border:1px solid var(--border);border-radius:var(--radius-sm);
   color:var(--paper);font-size:14px;padding:10px 11px;width:100%;
   transition:border-color .2s ease, box-shadow .2s ease;
@@ -244,7 +248,7 @@ input[type=text],input[type=url],input[type=date],input[type=number],textarea{
 textarea{resize:vertical;font-family:inherit}
 input[type=file]{color:var(--muted);font-size:13px;width:100%}
 input::placeholder{color:var(--faint)}
-input:focus{outline:none;border-color:var(--copper);box-shadow:0 0 0 3px rgba(205,146,100,.22)}
+input:focus,select:focus{outline:none;border-color:var(--copper);box-shadow:0 0 0 3px rgba(205,146,100,.22)}
 .btn-accent{
   background:var(--copper);color:#231304;border:none;border-radius:var(--radius-sm);
   font-size:14px;font-weight:700;padding:10px 16px;cursor:pointer;

@@ -147,7 +147,7 @@
     <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
     <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
   </div>
-  <p class="drawer-version"><span class="version-tag">v2.7.0</span></p>
+  <p class="drawer-version"><span class="version-tag">v2.8.0</span></p>
   <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
   <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
   <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
@@ -160,7 +160,7 @@
   <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
   <hr class="sep">
   <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v2.7.0</p>
+  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v2.8.0</p>
 </nav>
 <div id="backdrop" class="backdrop" hidden></div>
 
@@ -189,6 +189,42 @@
       <div id="vidaYen"><p class="chart-empty">Carregando…</p></div>
       <h3 class="vida-block-title">🇧🇷 Brasil · em reais (R$)</h3>
       <div id="vidaBrl"><p class="chart-empty">Carregando…</p></div>
+      <div class="glass-card" id="anuaisCard">
+        <h3 class="card-title">🗓 Anuais previstas — despesas do ano (¥)</h3>
+        <p class="fineprint top">⚠ Valores estimados para planejamento — não são valores exatos e podem mudar quando a cobrança oficial chegar.</p>
+        <div id="anuaisList"></div>
+        <form id="anuaisForm" class="rem-form">
+          <input type="hidden" id="anuaisEditId">
+          <label class="conn-label" for="anuaisName">Nome da despesa</label>
+          <input type="text" id="anuaisName" placeholder="ex.: Juminzei — referente à renda de 2026 (estimativa)" maxlength="120" autocomplete="off" required>
+          <label class="conn-label" for="anuaisAmount">Valor do ano (¥)</label>
+          <input type="number" id="anuaisAmount" inputmode="numeric" min="1" step="1" placeholder="ex.: 360000" required>
+          <label class="conn-label" for="anuaisMonth">Mês da cobrança</label>
+          <select id="anuaisMonth">
+            <option value="">— sem mês definido —</option>
+            <option value="1">janeiro</option>
+            <option value="2">fevereiro</option>
+            <option value="3">março</option>
+            <option value="4">abril</option>
+            <option value="5">maio</option>
+            <option value="6">junho</option>
+            <option value="7">julho</option>
+            <option value="8">agosto</option>
+            <option value="9">setembro</option>
+            <option value="10">outubro</option>
+            <option value="11">novembro</option>
+            <option value="12">dezembro</option>
+          </select>
+          <label class="conn-label" for="anuaisNote">Observação (opcional)</label>
+          <input type="text" id="anuaisNote" placeholder="ex.: ESTIMATIVA — refinar quando a cobrança chegar" maxlength="240" autocomplete="off">
+          <div class="conn-actions">
+            <button type="submit" class="btn-accent" id="anuaisSubmit">Adicionar anual</button>
+            <button type="button" class="btn-ghost" id="anuaisCancelEdit" hidden>Cancelar edição</button>
+          </div>
+          <p class="conn-status" id="anuaisStatus"></p>
+        </form>
+        <p class="fineprint">Despesas que chegam uma vez por ano: a provisão (valor do ano ÷ 12) é o quanto guardar por mês pra ninguém ser pego de surpresa. Ela aparece no bloco ¥ do Painel, na linha "Provisão de anuais (estimativa)", e a "Sobra livre (estimativa)" mostra o que sobra depois dela — a Sobra oficial não muda. A lista fica salva só neste aparelho.</p>
+      </div>
       <p class="fineprint">Tudo vem do último backup na nuvem de cada app — a Central só lê, nunca escreve nos outros apps. Valores em ¥ e em R$ ficam sempre separados, sem conversão. O que um app não registra, o painel não inventa: aparece "—". Se algum valor não bater, confira se todos os recibos do mês foram lançados no app Recibos.</p>
     </div>
   </div>
