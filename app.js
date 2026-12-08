@@ -859,7 +859,8 @@ if (typeof document !== 'undefined') (() => {
     cacheVen: 'central-cache-vendas', cacheWise: 'central-wise',
     checklist: 'central-checklist', demo: 'central-demo', remessas: 'central-remessas',
     saques: 'central-saques', comprovantes: 'central-comprovantes',
-    anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas'
+    anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas',
+    lock: 'central-lock', lockPrompted: 'central-lock-prompted'
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -884,6 +885,289 @@ if (typeof document !== 'undefined') (() => {
     };
   };
   const hasConn = (app) => { const c = conn(app); return !!(c.url && c.key); };
+
+  /* ================= Trava da Central (v3.1.0) =================
+     Porta de abertura do app inteiro (D1), pedida a cada abertura
+     (D4), com Face ID via WebAuthn quando o aparelho oferece (D2)
+     e PIN de 4–6 dígitos como caminho garantido.
+     LIMITE HONESTO (dito na tela e no manual): a trava barra um
+     curioso com o celular destravado na mão; NÃO é criptografia —
+     os dados seguem legíveis para quem tiver acesso técnico ao
+     aparelho. O PIN nunca é guardado em texto: só o hash SHA-256
+     com sal aleatório (crypto.subtle). A credencial WebAuthn serve
+     como portão local (o navegador confirma o rosto/dedo); sem
+     servidor, não há o que verificar além do "passou no aparelho".
+     Recuperação (D3): "Esqueci o PIN" apaga SÓ a trava e os caches
+     de leitura (central-cache-… e central-wise) — as conexões ficam
+     (sem elas a Central não relê os apps) e os registros feitos na
+     Central (lembretes, anuais, remessas, saques) também ficam,
+     porque não são cópias: são dados dela. Aí o app se reconstrói
+     relendo as pontes, como numa primeira abertura. */
+  const SalroLock = (() => {
+    const b64encode = (bytes) => { let s = ''; bytes.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
+    const b64decode = (str) => { const bin = atob(str); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+    const randomBytes = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
+    async function hashPin(pin, saltB64) {
+      const data = new TextEncoder().encode(saltB64 + ':' + pin);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return b64encode(new Uint8Array(digest));
+    }
+    const record = () => store.get(LS.lock, null);
+    const saveRecord = (rec) => { if (rec) store.set(LS.lock, rec); else localStorage.removeItem(LS.lock); };
+    const isConfigured = () => { const r = record(); return !!(r && r.salt && r.hash); };
+
+    /* ---- tentativas: 3 livres; depois, espera crescente ---- */
+    const FREE_FAILS = 3;
+    const waitSecondsFor = (fails) => Math.min(60, Math.pow(2, Math.max(0, fails - FREE_FAILS)) * 5);
+    async function verifyPin(pin) {
+      const rec = record();
+      if (!rec) return { ok: false, reason: 'no-lock' };
+      const waitMs = rec.lockUntil ? Math.max(0, rec.lockUntil - Date.now()) : 0;
+      if (waitMs > 0) return { ok: false, reason: 'wait', waitMs };
+      let h;
+      try { h = await hashPin(String(pin), rec.salt); } catch (e) { return { ok: false, reason: 'error' }; }
+      if (h === rec.hash) {
+        if (rec.fails || rec.lockUntil) { rec.fails = 0; delete rec.lockUntil; saveRecord(rec); }
+        return { ok: true };
+      }
+      rec.fails = (rec.fails || 0) + 1;
+      let out = { ok: false, reason: 'wrong', fails: rec.fails, waitMs: 0 };
+      if (rec.fails >= FREE_FAILS) { out.waitMs = waitSecondsFor(rec.fails) * 1000; rec.lockUntil = Date.now() + out.waitMs; }
+      saveRecord(rec);
+      return out;
+    }
+    async function setupPin(pin) {
+      const salt = b64encode(randomBytes(16));
+      const hash = await hashPin(String(pin), salt);
+      const prev = record();
+      saveRecord({ v: 1, salt, hash, credId: prev && prev.credId ? prev.credId : null, fails: 0 });
+      return true;
+    }
+    function setCredId(id) { const rec = record(); if (!rec) return false; rec.credId = id || null; saveRecord(rec); return true; }
+    function disable() { saveRecord(null); }
+    function wipeForRecovery() {
+      localStorage.removeItem(LS.lock);
+      [LS.cacheSal, LS.cacheIr, LS.cacheRec, LS.cacheVen, LS.cacheWise].forEach((k) => localStorage.removeItem(k));
+    }
+
+    /* ---- Face ID (WebAuthn): só existe se o aparelho oferecer ---- */
+    async function waAvailable() {
+      try {
+        if (typeof PublicKeyCredential === 'undefined' || !navigator.credentials) return false;
+        if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return false;
+        return !!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+      } catch (e) { return false; }
+    }
+    async function waEnroll() {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: randomBytes(32),
+          rp: { name: 'Salro Central', id: location.hostname },
+          user: { id: randomBytes(16), name: 'dono', displayName: 'Dono da Central' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000
+        }
+      });
+      return cred ? b64encode(new Uint8Array(cred.rawId)) : null;
+    }
+    async function waVerify(credIdB64) {
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: randomBytes(32),
+          rpId: location.hostname,
+          allowCredentials: [{ type: 'public-key', id: b64decode(credIdB64) }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      return !!assertion;
+    }
+
+    /* ---- a tela da trava ---- */
+    let mode = 'unlock'; /* unlock | invite | setup | verify */
+    let entry = '';
+    let setupFirst = null;
+    let onSuccess = null;
+    let sessionUnlocked = false;
+    let bioTried = false;
+    const els = () => ({
+      screen: $('lockScreen'), msg: $('lockMsg'), dots: $('lockDots'), err: $('lockError'),
+      pad: $('lockPad'), ok: $('lockOkBtn'), bio: $('lockBioBtn'), forgot: $('lockForgotBtn'),
+      skip: $('lockSkipBtn'), recoverBox: $('lockRecoverBox')
+    });
+    function showScreen() { const e = els(); if (!e.screen) return; e.screen.hidden = false; document.body.classList.add('no-scroll'); }
+    function hideScreen() { const e = els(); if (!e.screen) return; e.screen.hidden = true; document.body.classList.remove('no-scroll'); }
+    function screenVisible() { const e = els(); return !!(e.screen && !e.screen.hidden); }
+    function setError(text, shake) {
+      const e = els();
+      e.err.textContent = text || '';
+      if (shake && e.screen) { e.screen.classList.remove('lock-shake'); void e.screen.offsetWidth; e.screen.classList.add('lock-shake'); }
+    }
+    function renderDots() {
+      const e = els();
+      e.dots.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const d = document.createElement('span');
+        d.className = 'lock-dot' + (i < entry.length ? ' full' : '');
+        e.dots.appendChild(d);
+      }
+    }
+    function syncOk() { const e = els(); e.ok.disabled = entry.length < 4; }
+    function baseShow() {
+      const e = els();
+      showScreen();
+      e.pad.style.display = ''; e.dots.style.display = '';
+      e.recoverBox.hidden = true; e.bio.hidden = true;
+      setError(''); renderDots(); syncOk();
+    }
+    function succeed() {
+      const cb = onSuccess; onSuccess = null;
+      sessionUnlocked = true;
+      hideScreen();
+      if (cb) cb();
+    }
+    async function tryBio() {
+      const rec = record();
+      if (!rec || !rec.credId) return;
+      try { if (await waVerify(rec.credId)) succeed(); } catch (e) { /* cancelou: fica no PIN */ }
+    }
+    async function showUnlock(cb) {
+      mode = 'unlock'; onSuccess = cb || null; entry = ''; setupFirst = null; bioTried = false;
+      const e = els(); baseShow();
+      e.msg.textContent = 'Digite o seu PIN para abrir.';
+      e.ok.textContent = 'Entrar';
+      e.forgot.hidden = false; e.skip.hidden = true;
+      const rec = record();
+      const canBio = !!(rec && rec.credId) && (await waAvailable());
+      e.bio.hidden = !canBio;
+      if (canBio && !bioTried) { bioTried = true; tryBio(); }
+    }
+    function showInvite() {
+      mode = 'invite'; entry = ''; setupFirst = null; onSuccess = null;
+      const e = els(); showScreen();
+      e.msg.textContent = 'A Central guarda os números da vida de vocês. Quer proteger a abertura com um PIN? É rápido: você cria o PIN agora e ele passa a ser pedido toda vez que a Central abrir.';
+      e.pad.style.display = 'none'; e.dots.style.display = 'none';
+      e.ok.textContent = 'Criar o PIN agora'; e.ok.disabled = false;
+      e.forgot.hidden = true; e.bio.hidden = true; e.recoverBox.hidden = true;
+      e.skip.hidden = false; e.skip.textContent = 'Agora não';
+      setError('');
+    }
+    function startSetup() {
+      mode = 'setup'; entry = ''; setupFirst = null; onSuccess = null;
+      const e = els(); baseShow();
+      e.msg.textContent = 'Crie um PIN de 4 a 6 números para a Central.';
+      e.ok.textContent = 'Continuar';
+      e.forgot.hidden = true;
+      e.skip.hidden = false; e.skip.textContent = 'Cancelar';
+    }
+    function showVerify(cb) {
+      mode = 'verify'; entry = ''; setupFirst = null; onSuccess = cb || null;
+      const e = els(); baseShow();
+      e.msg.textContent = 'Digite o PIN atual para continuar.';
+      e.ok.textContent = 'Continuar';
+      e.forgot.hidden = false; e.skip.hidden = false; e.skip.textContent = 'Cancelar';
+    }
+    async function attemptUnlock() {
+      const pin = entry; entry = ''; renderDots(); syncOk();
+      const res = await verifyPin(pin);
+      if (res.ok) { succeed(); return; }
+      if (res.reason === 'wait') { setError('Muitas tentativas. Espere ' + Math.ceil(res.waitMs / 1000) + 's e tente de novo.', false); return; }
+      let m = 'PIN não confere. Tente de novo.';
+      if (res.waitMs) m += ' Agora é preciso esperar ' + Math.ceil(res.waitMs / 1000) + 's.';
+      setError(m, true);
+    }
+    async function attemptVerify() {
+      const pin = entry; entry = ''; renderDots(); syncOk();
+      const res = await verifyPin(pin);
+      if (res.ok) { succeed(); return; }
+      if (res.reason === 'wait') { setError('Muitas tentativas. Espere ' + Math.ceil(res.waitMs / 1000) + 's e tente de novo.', false); return; }
+      setError('PIN não confere. Tente de novo.', true);
+    }
+    async function onOk() {
+      if (mode === 'invite') { startSetup(); return; }
+      if (mode === 'unlock') { attemptUnlock(); return; }
+      if (mode === 'verify') { attemptVerify(); return; }
+      /* setup: duas passagens (criar → repetir) */
+      if (setupFirst === null) {
+        if (entry.length < 4) return;
+        setupFirst = entry; entry = ''; renderDots(); syncOk();
+        els().msg.textContent = 'Repita o mesmo PIN para confirmar.';
+        els().ok.textContent = 'Confirmar o PIN';
+        setError('');
+        return;
+      }
+      if (entry !== setupFirst) {
+        setupFirst = null; entry = ''; renderDots(); syncOk();
+        els().msg.textContent = 'Os dois PINs não bateram. Vamos de novo: crie o PIN.';
+        els().ok.textContent = 'Continuar';
+        setError('Os dois PINs não bateram. Tente de novo.', true);
+        return;
+      }
+      const pin = entry; entry = ''; setupFirst = null;
+      try { await setupPin(pin); } catch (e) { setError('Não foi possível criar o PIN neste aparelho.', true); return; }
+      /* Face ID: se o aparelho oferecer, o cadastro é agora —
+         o próprio sistema pergunta o rosto/dedo. Se a pessoa
+         cancelar, fica só o PIN, sem erro. */
+      if (await waAvailable()) {
+        try { const id = await waEnroll(); if (id) setCredId(id); } catch (e) { /* só PIN */ }
+      }
+      hideScreen();
+      refreshSettingsUI();
+    }
+    function pressDigit(d) {
+      if (entry.length >= 6) return;
+      entry += d; setError(''); renderDots(); syncOk();
+    }
+    function wire() {
+      const e = els();
+      if (!e.screen || e.screen.dataset.wired) return;
+      e.screen.dataset.wired = '1';
+      e.screen.querySelectorAll('[data-digit]').forEach((b) => b.addEventListener('click', () => pressDigit(b.getAttribute('data-digit'))));
+      $('lockDel').addEventListener('click', () => { entry = entry.slice(0, -1); setError(''); renderDots(); syncOk(); });
+      e.ok.addEventListener('click', onOk);
+      e.bio.addEventListener('click', () => { if (mode === 'unlock') tryBio(); });
+      e.forgot.addEventListener('click', () => { e.recoverBox.hidden = false; });
+      $('lockRecoverCancel').addEventListener('click', () => { e.recoverBox.hidden = true; });
+      $('lockRecoverBtn').addEventListener('click', () => { wipeForRecovery(); location.reload(); });
+      e.skip.addEventListener('click', () => { hideScreen(); });
+      const setup = $('lockSetupBtn'), change = $('lockChangeBtn'), off = $('lockOffBtn');
+      if (setup) setup.addEventListener('click', () => { closeSheets(); startSetup(); });
+      if (change) change.addEventListener('click', () => { closeSheets(); showVerify(() => startSetup()); });
+      if (off) off.addEventListener('click', () => { closeSheets(); showVerify(() => { disable(); refreshSettingsUI(); }); });
+      /* D4: saiu do app e voltou = abrir de novo → trava de novo */
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && sessionUnlocked && isConfigured() && !screenVisible()) {
+          sessionUnlocked = false;
+          showUnlock(null);
+        }
+      });
+    }
+    function refreshSettingsUI() {
+      const st = $('lockStatusText'), setup = $('lockSetupBtn'), change = $('lockChangeBtn'), off = $('lockOffBtn');
+      if (!st || !setup || !change || !off) return;
+      if (isConfigured()) {
+        const rec = record();
+        st.textContent = 'A trava está LIGADA: a Central pede o PIN toda vez que abre.' + (rec && rec.credId ? ' O Face ID está cadastrado neste aparelho.' : '');
+        setup.hidden = true; change.hidden = false; off.hidden = false;
+      } else {
+        st.textContent = 'A trava está DESLIGADA. Crie um PIN para a Central pedir a senha toda vez que abrir.';
+        setup.hidden = false; change.hidden = true; off.hidden = true;
+      }
+    }
+    function gate(startApp) {
+      wire();
+      if (isConfigured()) { showUnlock(() => startApp()); return; }
+      sessionUnlocked = true;
+      startApp();
+      if (!store.getRaw(LS.lockPrompted, '')) {
+        store.setRaw(LS.lockPrompted, '1');
+        showInvite();
+      }
+    }
+    return { isConfigured, verifyPin, setupPin, disable, wipeForRecovery, record, waAvailable, gate, refreshSettingsUI, showUnlock, startSetup, showVerify };
+  })();
+  if (typeof window !== 'undefined') window.SalroLock = SalroLock;
 
   /* ---------- Árvore dos Mundos (v3.0.0) ----------
      A tela inicial é a árvore da Salro desenhada direto no HTML
@@ -2126,7 +2410,23 @@ if (typeof document !== 'undefined') (() => {
   }
 
   /* ---------- Painéis (sheets) e menu lateral ---------- */
-  function showBackdrop(on) { $('backdrop').hidden = !on; }
+  /* C2 (v3.1.0): o fundo ganha a classe .on um quadro depois de
+     aparecer, para a transição de opacidade (.26s, o ritmo da
+     folha) acontecer; ao fechar, a classe sai e o hidden volta
+     só no fim da transição. */
+  let backdropTimer = null;
+  function showBackdrop(on) {
+    const b = $('backdrop');
+    if (on) {
+      if (backdropTimer) { clearTimeout(backdropTimer); backdropTimer = null; }
+      b.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
+    } else {
+      b.classList.remove('on');
+      if (backdropTimer) clearTimeout(backdropTimer);
+      backdropTimer = setTimeout(() => { b.hidden = true; backdropTimer = null; }, 270);
+    }
+  }
   function openSheet(id) {
     const s = document.getElementById(id);
     if (!s) return;
@@ -2189,9 +2489,15 @@ if (typeof document !== 'undefined') (() => {
   function init() {
     if (inited) return;
     inited = true;
+    /* v3.1.0: com a trava configurada, o app só arranca depois do
+       destravamento — nada é renderizado antes (D1/D4). */
+    SalroLock.gate(startApp);
+  }
+  function startApp() {
     $('todayLine').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     wireHub();
     wirePanels();
+    SalroLock.refreshSettingsUI();
     renderChecklist();
 
     // conexões: preencher e salvar

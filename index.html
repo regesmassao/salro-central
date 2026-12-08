@@ -294,7 +294,7 @@
     <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
     <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
   </div>
-  <p class="drawer-version"><span class="version-tag">v3.0.1</span></p>
+  <p class="drawer-version"><span class="version-tag">v3.1.0</span></p>
   <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
   <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
   <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
@@ -308,7 +308,7 @@
   <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
   <hr class="sep">
   <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.0.1</p>
+  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.1.0</p>
 </nav>
 <div id="backdrop" class="backdrop" hidden></div>
 
@@ -632,13 +632,23 @@
         </div>
       </div>
       <div class="glass-card">
+        <h3 class="card-title">🔒 Trava da Central</h3>
+        <p class="fineprint top" id="lockStatusText">A trava protege a abertura da Central com um PIN — e com o Face ID, se o seu iPhone oferecer.</p>
+        <div class="conn-actions">
+          <button type="button" class="btn-accent" id="lockSetupBtn">Criar o PIN da trava</button>
+          <button type="button" class="btn-ghost" id="lockChangeBtn" hidden>Trocar o PIN</button>
+          <button type="button" class="btn-ghost" id="lockOffBtn" hidden>Desligar a trava</button>
+        </div>
+        <p class="fineprint">A trava barra um curioso que pegue o celular já destravado: sem o PIN, a Central não abre. Ela <strong>não</strong> é criptografia — quem tiver acesso técnico ao aparelho ainda consegue ler os dados. É uma porta pro dia a dia, não um cofre de banco. Se um dia você esquecer o PIN, a própria tela da trava tem o caminho "Esqueci o PIN": ele apaga a trava e as cópias guardadas dos resumos, e a Central se monta de novo lendo os outros apps — nada se perde.</p>
+      </div>
+      <div class="glass-card">
         <h3 class="card-title">📖 Manual do app</h3>
         <p class="fineprint top">O guia rápido da Central: o que cada fruto da árvore significa, onde ficam os valores e o que fazer quando uma esfera pulsa.</p>
         <div class="conn-actions">
           <button type="button" class="btn-accent" data-open-sheet="sheet-manual">📖 Abrir o manual da Central</button>
         </div>
       </div>
-      <p class="fineprint">Salro Central v3.0.1 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
+      <p class="fineprint">Salro Central v3.1.0 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
     </div>
   </div>
 
@@ -679,11 +689,55 @@
       <div class="glass-card">
         <h3 class="card-title">⚙️ Pontes: como ligar um app</h3>
         <p class="fineprint top">Abra <strong>⚙️ Conexões</strong> (pela raiz da árvore, pelo tronco em Configurações ou pelo menu ☰) e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. Ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
-        <p class="fineprint">Você está usando a <strong>Salro Central v3.0.1</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
+        <p class="fineprint">Você está usando a <strong>Salro Central v3.1.0</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">🔒 A trava da Central (novo na v3.1.0)</h3>
+        <p class="fineprint top">A Central pode pedir um <strong>PIN de 4 a 6 números</strong> toda vez que abre — igual a um app de banco. Para ligar: toque no <strong>tronco</strong> da árvore (Configurações) → cartão <strong>🔒 Trava da Central</strong> → <strong>Criar o PIN da trava</strong> → digite o PIN e repita para confirmar. Se o seu iPhone oferecer o <strong>Face ID</strong> para a Central, o botão de usar o rosto aparece na mesma tela; se não oferecer, o PIN é o jeito de abrir, sem problema.</p>
+        <p class="fineprint">A trava barra um curioso que pegue o celular já destravado. Ela <strong>não</strong> é criptografia: é uma porta pro dia a dia, não um cofre. <strong>Esqueceu o PIN?</strong> Na tela da trava, toque em <strong>Esqueci o PIN</strong> e confirme: a Central apaga a trava e as cópias guardadas dos resumos e se monta de novo lendo os outros apps. Suas conexões e os registros que você fez na Central (lembretes, anuais, remessas) ficam — nada se perde. Depois é só criar um PIN novo, se quiser.</p>
       </div>
     </div>
   </div>
 </main>
+
+<!-- TRAVA (v3.1.0): tela cheia que cobre o app até destravamento.
+     O conteúdo dela é montado pelo app.js (SalroLock); aqui mora só
+     a estrutura. Sem PIN configurado, ela nunca aparece. -->
+<div id="lockScreen" class="lock-screen" hidden role="dialog" aria-modal="true" aria-label="Trava da Central">
+  <div class="lock-box">
+    <div class="lock-spark" aria-hidden="true">✦</div>
+    <h2 class="lock-title">Salro <span class="accent">Central</span></h2>
+    <p class="lock-msg" id="lockMsg">Digite o seu PIN para abrir.</p>
+    <div class="lock-dots" id="lockDots" aria-hidden="true"></div>
+    <p class="lock-error" id="lockError"></p>
+    <div class="lock-pad" id="lockPad">
+      <button type="button" class="lock-key" data-digit="1">1</button>
+      <button type="button" class="lock-key" data-digit="2">2</button>
+      <button type="button" class="lock-key" data-digit="3">3</button>
+      <button type="button" class="lock-key" data-digit="4">4</button>
+      <button type="button" class="lock-key" data-digit="5">5</button>
+      <button type="button" class="lock-key" data-digit="6">6</button>
+      <button type="button" class="lock-key" data-digit="7">7</button>
+      <button type="button" class="lock-key" data-digit="8">8</button>
+      <button type="button" class="lock-key" data-digit="9">9</button>
+      <span></span>
+      <button type="button" class="lock-key" data-digit="0">0</button>
+      <button type="button" class="lock-key util" id="lockDel" aria-label="Apagar o último número">⌫</button>
+    </div>
+    <button type="button" class="btn-accent lock-ok" id="lockOkBtn" disabled>Entrar</button>
+    <button type="button" class="btn-ghost lock-bio" id="lockBioBtn" hidden>🙂 Usar o Face ID</button>
+    <button type="button" class="lock-link" id="lockForgotBtn">Esqueci o PIN</button>
+    <button type="button" class="lock-link" id="lockSkipBtn" hidden>Agora não</button>
+    <div class="lock-recover" id="lockRecoverBox" hidden>
+      <p><strong>Esqueceu o PIN?</strong> A Central apaga a trava e as cópias guardadas dos resumos, e se monta de novo lendo os outros apps. Suas conexões e os seus registros feitos na Central ficam — nada se perde.</p>
+      <div class="conn-actions">
+        <button type="button" class="btn-accent" id="lockRecoverBtn">Apagar a trava e reconstruir</button>
+        <button type="button" class="btn-ghost" id="lockRecoverCancel">Voltar</button>
+      </div>
+    </div>
+    <p class="lock-note" id="lockNote">A trava barra um curioso que pegue o celular já destravado. Ela não é criptografia — é uma porta pro dia a dia, não um cofre de banco.</p>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
