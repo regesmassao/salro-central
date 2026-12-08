@@ -23,6 +23,13 @@
   --radius-sm:12px;
 }
 *{box-sizing:border-box}
+/* [hidden] SEMPRE some (correção v3.1.1): uma regra de display da
+   própria folha (.lock-screen{display:flex}, .btn-ghost e
+   .lock-link{display:inline-block}) vencia o [hidden] do navegador
+   — a trava destravava no código, mas a tela nunca saía da frente
+   e o dono ficou preso na tela inicial (2026-12-09). Esta regra é
+   a garantia permanente de que o atributo hidden esconde. */
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{
   margin:0;
