@@ -902,7 +902,19 @@ if (typeof document !== 'undefined') (() => {
      (sem elas a Central não relê os apps) e os registros feitos na
      Central (lembretes, anuais, remessas, saques) também ficam,
      porque não são cópias: são dados dela. Aí o app se reconstrói
-     relendo as pontes, como numa primeira abertura. */
+     relendo as pontes, como numa primeira abertura.
+     CORREÇÃO v3.1.1 (2026-12-09): o defeito que prendeu o dono na
+     tela inicial NÃO era do WebAuthn — a cerimônia completava e o
+     succeed() rodava; era do CSS: .lock-screen{display:flex} vencia
+     o [hidden] do navegador, então a tela nunca sumia (o mesmo valia
+     pros botões .btn-ghost/.lock-link). Corrigido com a regra
+     [hidden]{display:none !important} no styles.css. De quebra, a
+     tentativa de Face ID ganhou: trava de cerimônia simultânea,
+     aviso VISÍVEL quando a tentativa manual cancela/falha (antes o
+     erro era engolido em silêncio) e uma janela de graça de 5s após
+     destravar em que o visibilitychange não trava de novo (a folha
+     do Face ID suspende/retoma a página no iOS e um evento tardio
+     não pode desfazer um destravamento recém-feito). */
   const SalroLock = (() => {
     const b64encode = (bytes) => { let s = ''; bytes.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
     const b64decode = (str) => { const bin = atob(str); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
@@ -991,6 +1003,8 @@ if (typeof document !== 'undefined') (() => {
     let onSuccess = null;
     let sessionUnlocked = false;
     let bioTried = false;
+    let bioInFlight = false; /* v3.1.1: uma cerimônia por vez */
+    let lastUnlockAt = 0;    /* v3.1.1: carimbo do último destravamento */
     const els = () => ({
       screen: $('lockScreen'), msg: $('lockMsg'), dots: $('lockDots'), err: $('lockError'),
       pad: $('lockPad'), ok: $('lockOkBtn'), bio: $('lockBioBtn'), forgot: $('lockForgotBtn'),
@@ -1024,13 +1038,25 @@ if (typeof document !== 'undefined') (() => {
     function succeed() {
       const cb = onSuccess; onSuccess = null;
       sessionUnlocked = true;
+      lastUnlockAt = Date.now();
       hideScreen();
       if (cb) cb();
     }
-    async function tryBio() {
+    /* v3.1.1: manual=true (toque no botão) → qualquer desfecho sem
+       sucesso mostra aviso e devolve pro teclado do PIN; a tentativa
+       automática da abertura falha em silêncio (o botão fica ali).
+       Cerimônias simultâneas são ignoradas: uma segunda chamada ao
+       credentials.get() abortaria a primeira no meio. */
+    async function tryBio(manual) {
       const rec = record();
-      if (!rec || !rec.credId) return;
-      try { if (await waVerify(rec.credId)) succeed(); } catch (e) { /* cancelou: fica no PIN */ }
+      if (!rec || !rec.credId || bioInFlight) return;
+      bioInFlight = true;
+      try {
+        if (await waVerify(rec.credId)) { succeed(); return; }
+        if (manual) setError('O Face ID não confirmou. Digite o PIN para entrar.', true);
+      } catch (e) {
+        if (manual) setError('O Face ID foi cancelado ou não concluiu. Digite o PIN para entrar.', false);
+      } finally { bioInFlight = false; }
     }
     async function showUnlock(cb) {
       mode = 'unlock'; onSuccess = cb || null; entry = ''; setupFirst = null; bioTried = false;
@@ -1041,7 +1067,7 @@ if (typeof document !== 'undefined') (() => {
       const rec = record();
       const canBio = !!(rec && rec.credId) && (await waAvailable());
       e.bio.hidden = !canBio;
-      if (canBio && !bioTried) { bioTried = true; tryBio(); }
+      if (canBio && !bioTried) { bioTried = true; tryBio(false); }
     }
     function showInvite() {
       mode = 'invite'; entry = ''; setupFirst = null; onSuccess = null;
@@ -1072,6 +1098,8 @@ if (typeof document !== 'undefined') (() => {
       const pin = entry; entry = ''; renderDots(); syncOk();
       const res = await verifyPin(pin);
       if (res.ok) { succeed(); return; }
+      if (res.reason === 'no-lock') { succeed(); return; } /* a trava sumiu (recuperação em outra aba): sem beco sem saída */
+      if (res.reason === 'error') { setError('Não foi possível conferir o PIN neste aparelho. Tente de novo.', true); return; }
       if (res.reason === 'wait') { setError('Muitas tentativas. Espere ' + Math.ceil(res.waitMs / 1000) + 's e tente de novo.', false); return; }
       let m = 'PIN não confere. Tente de novo.';
       if (res.waitMs) m += ' Agora é preciso esperar ' + Math.ceil(res.waitMs / 1000) + 's.';
@@ -1081,6 +1109,8 @@ if (typeof document !== 'undefined') (() => {
       const pin = entry; entry = ''; renderDots(); syncOk();
       const res = await verifyPin(pin);
       if (res.ok) { succeed(); return; }
+      if (res.reason === 'no-lock') { succeed(); return; }
+      if (res.reason === 'error') { setError('Não foi possível conferir o PIN neste aparelho. Tente de novo.', true); return; }
       if (res.reason === 'wait') { setError('Muitas tentativas. Espere ' + Math.ceil(res.waitMs / 1000) + 's e tente de novo.', false); return; }
       setError('PIN não confere. Tente de novo.', true);
     }
@@ -1126,7 +1156,7 @@ if (typeof document !== 'undefined') (() => {
       e.screen.querySelectorAll('[data-digit]').forEach((b) => b.addEventListener('click', () => pressDigit(b.getAttribute('data-digit'))));
       $('lockDel').addEventListener('click', () => { entry = entry.slice(0, -1); setError(''); renderDots(); syncOk(); });
       e.ok.addEventListener('click', onOk);
-      e.bio.addEventListener('click', () => { if (mode === 'unlock') tryBio(); });
+      e.bio.addEventListener('click', () => { if (mode === 'unlock') tryBio(true); });
       e.forgot.addEventListener('click', () => { e.recoverBox.hidden = false; });
       $('lockRecoverCancel').addEventListener('click', () => { e.recoverBox.hidden = true; });
       $('lockRecoverBtn').addEventListener('click', () => { wipeForRecovery(); location.reload(); });
@@ -1135,9 +1165,16 @@ if (typeof document !== 'undefined') (() => {
       if (setup) setup.addEventListener('click', () => { closeSheets(); startSetup(); });
       if (change) change.addEventListener('click', () => { closeSheets(); showVerify(() => startSetup()); });
       if (off) off.addEventListener('click', () => { closeSheets(); showVerify(() => { disable(); refreshSettingsUI(); }); });
-      /* D4: saiu do app e voltou = abrir de novo → trava de novo */
+      /* D4: saiu do app e voltou = abrir de novo → trava de novo.
+         v3.1.1: duas guardas — cerimônia de Face ID em andamento e
+         5s após um destravamento NÃO contam como "saiu do app" (a
+         folha do Face ID suspende a página no iOS; um evento tardio
+         de "escondeu" não pode desfazer o destravamento). */
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && sessionUnlocked && isConfigured() && !screenVisible()) {
+        if (!document.hidden) return;
+        if (bioInFlight) return;
+        if (Date.now() - lastUnlockAt < 5000) return;
+        if (sessionUnlocked && isConfigured() && !screenVisible()) {
           sessionUnlocked = false;
           showUnlock(null);
         }
@@ -1165,7 +1202,7 @@ if (typeof document !== 'undefined') (() => {
         showInvite();
       }
     }
-    return { isConfigured, verifyPin, setupPin, disable, wipeForRecovery, record, waAvailable, gate, refreshSettingsUI, showUnlock, startSetup, showVerify };
+    return { isConfigured, verifyPin, setupPin, disable, wipeForRecovery, record, waAvailable, waEnroll, setCredId, tryBio, gate, refreshSettingsUI, showUnlock, startSetup, showVerify };
   })();
   if (typeof window !== 'undefined') window.SalroLock = SalroLock;
 
