@@ -11,6 +11,7 @@
   --muted:rgba(247,243,234,.62);
   --faint:rgba(247,243,234,.42);
   --copper:#CD9264;
+  --accent:#7C5CD6;
   --glass:rgba(251,229,191,.05);
   --glass-strong:rgba(251,229,191,.09);
   --border:rgba(251,229,191,.16);
@@ -33,7 +34,6 @@ body{
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 main{max-width:560px;margin:0 auto;padding:0 16px 32px}
-@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ---------- Cabeçalho / hub ---------- */
 .hub-head{max-width:560px;margin:0 auto;padding:18px 10px 6px;min-height:100dvh;display:flex;flex-direction:column}
@@ -59,19 +59,19 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
   .hub-map-wrap{display:block}
   #hubSvg{max-width:500px;margin-left:auto;margin-right:auto}
 }
-.hub-title h1{margin:0;font-size:31px;font-weight:800;letter-spacing:.4px;color:var(--paper)}
-.hub-title h1 .accent{color:var(--copper)}
-.wm-spark{color:var(--copper);font-size:19px;margin-right:7px;vertical-align:3px}
+.hub-title h1{margin:0;font-size:31px;font-weight:800;letter-spacing:-0.01em;color:var(--paper)}
+.hub-title h1 .accent{color:var(--accent)}
+.wm-spark{color:var(--accent);font-size:19px;margin-right:7px;vertical-align:3px}
 .hub-title p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
 .sync-pill{
   flex:none;margin-top:7px;font-size:11px;font-weight:600;letter-spacing:.3px;color:var(--cream);
-  background:rgba(205,146,100,.14);border:1px solid rgba(205,146,100,.38);
+  background:rgba(124,92,214,.16);border:1px solid rgba(124,92,214,.42);
   padding:4px 11px;border-radius:999px;white-space:nowrap;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
 .demo-banner{
   margin-top:12px;padding:10px 12px;border-radius:var(--radius-sm);font-size:13px;line-height:1.45;
-  background:rgba(205,146,100,.16);border:1px solid rgba(205,146,100,.55);color:var(--cream);
+  background:rgba(124,92,214,.18);border:1px solid rgba(124,92,214,.55);color:var(--cream);
 }
 #hubSvg{width:100%;height:auto;display:block}
 /* ---------- Árvore dos Mundos (v3.0.0) ----------
@@ -91,9 +91,12 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .tree-halo.heart-halo{fill-opacity:.22}
 .tree-halo.root-halo{fill-opacity:.12;animation-duration:8s}
 @keyframes haloBreathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.14);opacity:.5}}
-.tree-sphere{stroke:rgba(251,229,191,.85);stroke-width:1;filter:drop-shadow(0 0 7px rgba(251,229,191,.35));transition:filter .2s}
+.tree-sphere{stroke:rgba(251,229,191,.85);stroke-width:1;filter:drop-shadow(0 0 7px rgba(251,229,191,.35));transition:filter .2s,transform .2s;transform-box:fill-box;transform-origin:center}
 .hub-node:hover .tree-sphere,.hub-node:focus .tree-sphere{filter:drop-shadow(0 0 11px rgba(251,229,191,.65))}
-.hub-node:focus .tree-sphere{stroke:var(--copper);stroke-width:2}
+.hub-node:focus .tree-sphere{stroke:var(--accent);stroke-width:2}
+/* C1 (v3.1.0): no iPhone não há hover — a esfera responde ao TOQUE
+   com brilho e uma leve escala, igual ao espírito do :hover */
+.hub-node:active .tree-sphere{filter:drop-shadow(0 0 12px rgba(251,229,191,.85));transform:scale(1.06)}
 .tree-sphere.root-sphere{stroke:rgba(251,229,191,.35);filter:drop-shadow(0 0 4px rgba(122,140,168,.4))}
 /* v3.0.1: nomes da árvore SEMPRE em Creme #FBE5BF, com hex literal
    (sem var()) e halo fino. Na v3.0.0 a leitura dependia de
@@ -108,9 +111,9 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 }
 .tree-name.heart-name{font-size:11.5px}
 .tree-name.root-name{fill:#FBE5BF;font-size:10px}
-.tree-spark-star{fill:var(--copper);filter:drop-shadow(0 0 9px rgba(205,146,100,.95));animation:sparkBreath 6s ease-in-out infinite}
+.tree-spark-star{fill:var(--accent);filter:drop-shadow(0 0 9px rgba(124,92,214,.95));animation:sparkBreath 6s ease-in-out infinite}
 @keyframes sparkBreath{0%,100%{opacity:.78}50%{opacity:1}}
-.tree-spark .tree-halo{fill:var(--copper);fill-opacity:.28}
+.tree-spark .tree-halo{fill:var(--accent);fill-opacity:.28}
 /* alerta: halo vermelho + anel de luz expandindo (o movimento
    mais forte da tela); o selo numérico continua o de sempre */
 .tree-ring{fill:none;stroke:#F87171;stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -130,7 +133,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .sap{fill:var(--cream);opacity:0;animation:sapRise 11s linear infinite}
 @keyframes sapRise{0%{transform:translateY(10px);opacity:0}22%{opacity:.55}78%{opacity:.55}100%{transform:translateY(-14px);opacity:0}}
 /* tronco: a área de toque só aparece no foco por teclado */
-.trunk-focus{fill:none;stroke:var(--copper);stroke-width:1.4;stroke-dasharray:4 4;opacity:0}
+.trunk-focus{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-dasharray:4 4;opacity:0}
 .tree-trunk:focus .trunk-focus{opacity:.9}
 .banco-person{padding:8px 0 2px;border-bottom:1px solid rgba(251,229,191,.09)}
 .banco-person:last-child{border-bottom:none}
@@ -138,7 +141,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
   background:rgba(9,24,53,.55);border:1px solid var(--border);border-radius:var(--radius-sm);
   color:var(--paper);font-size:14px;padding:10px 11px;width:100%;
 }
-.glass-card.flash{border-color:var(--copper);box-shadow:0 0 0 2px rgba(205,146,100,.55),0 12px 32px rgba(2,6,18,.45)}
+.glass-card.flash{border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,92,214,.55),0 12px 32px rgba(2,6,18,.45)}
 
 /* ---------- Cartões de vidro ---------- */
 .glass-card{
@@ -152,8 +155,8 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
   box-shadow:0 12px 32px rgba(2,6,18,.45), inset 0 1px 0 rgba(251,229,191,.07);
   transition:border-color .35s ease, box-shadow .35s ease;
 }
-.sec-title{font-size:17px;font-weight:700;color:var(--paper);margin:24px 2px 12px;letter-spacing:.5px}
-.sec-title .spark{color:var(--copper);font-size:13px;margin-right:6px;vertical-align:2px}
+.sec-title{font-size:17px;font-weight:700;color:var(--paper);margin:24px 2px 12px;letter-spacing:.02em}
+.sec-title .spark{color:var(--accent);font-size:13px;margin-right:6px;vertical-align:2px}
 .card-title{margin:0 0 10px;font-size:14.5px;font-weight:700;color:var(--cream);letter-spacing:.3px}
 
 /* ---------- Cartões dos apps ---------- */
@@ -164,7 +167,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .app-sync{margin-left:auto;font-size:11px;color:var(--faint);text-align:right;letter-spacing:.2px;font-variant-numeric:tabular-nums}
 .app-value{font-size:27px;font-weight:800;color:var(--cream);margin:8px 0 2px;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .app-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
-.app-open{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--copper);text-decoration:none;transition:opacity .15s}
+.app-open{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;transition:opacity .15s}
 .app-open:active{opacity:.6}
 
 /* ---------- Recibos: contas a vencer no cartão ---------- */
@@ -200,7 +203,7 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .prov-bar .prov-val{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:8.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .prov-bar.neg{background:linear-gradient(180deg,#e8a0a0,var(--danger))}
 .prov-bar.void{background:var(--track);opacity:.5}
-.vida-block-title{margin:16px 2px 10px;font-size:13px;font-weight:800;color:var(--copper);text-transform:uppercase;letter-spacing:1px}
+.vida-block-title{margin:16px 2px 10px;font-size:13px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:1px}
 .vida-block-title:first-of-type{margin-top:4px}
 .prov-lab{font-size:9.5px;color:var(--faint);margin-top:5px;white-space:nowrap}
 .alloc-row{margin-bottom:11px}
@@ -215,12 +218,12 @@ main{max-width:560px;margin:0 auto;padding:0 16px 32px}
 .check-list{list-style:none;margin:0 0 6px;padding:0}
 .check-item{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(251,229,191,.09);transition:opacity .25s ease}
 .check-item:last-child{border-bottom:none}
-.check-item input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--copper);flex:none;cursor:pointer}
+.check-item input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none;cursor:pointer}
 .check-body{flex:1;min-width:0;cursor:pointer}
 .comp-thumb{flex:none;width:44px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
 .check-text{font-size:14.5px;line-height:1.4;color:var(--paper);transition:color .25s ease}
 .check-item.done .check-text{text-decoration:line-through;color:var(--faint)}
-.check-due{font-size:11.5px;color:var(--copper);margin-top:1px;font-variant-numeric:tabular-nums}
+.check-due{font-size:11.5px;color:var(--accent);margin-top:1px;font-variant-numeric:tabular-nums}
 .check-due.overdue{color:var(--danger);font-weight:700}
 .check-del{flex:none;background:none;border:none;color:var(--faint);font-size:16px;padding:2px 4px;cursor:pointer;transition:color .2s,opacity .15s}
 .check-del:active{opacity:.6}
@@ -245,9 +248,9 @@ input[type=text],input[type=url],input[type=date],input[type=number],textarea,se
 textarea{resize:vertical;font-family:inherit}
 input[type=file]{color:var(--muted);font-size:13px;width:100%}
 input::placeholder{color:var(--faint)}
-input:focus,select:focus{outline:none;border-color:var(--copper);box-shadow:0 0 0 3px rgba(205,146,100,.22)}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,214,.25)}
 .btn-accent{
-  background:var(--copper);color:#231304;border:none;border-radius:var(--radius-sm);
+  background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);
   font-size:14px;font-weight:700;padding:10px 16px;cursor:pointer;
   transition:opacity .15s ease, transform .12s ease;
 }
@@ -290,6 +293,10 @@ input:focus,select:focus{outline:none;border-color:var(--copper);box-shadow:0 0 
   .tree-halo,.tree-ring,.tree-spark-star,.sap{animation:none}
   .hub-node.node-alert .tree-halo{fill-opacity:.5}
   html{scroll-behavior:auto}
+  /* C3 (v3.1.0): o "reduzir movimento" vale para TODAS as animações,
+     não só para a árvore — folhas e menu aparecem (fade), sem deslizar */
+  .sheet,.drawer,.backdrop{transition-duration:.01s}
+  .tree-sphere,.prov-bar,.alloc-fill,.check-item,.check-text{transition:none}
 }
 
 /* ---------- Painéis (sheets), menu lateral e fundo ---------- */
@@ -297,7 +304,11 @@ body.no-scroll{overflow:hidden}
 .backdrop{
   position:fixed;inset:0;z-index:55;background:rgba(3,8,20,.58);
   backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  /* C2 (v3.1.0): o fundo escurece no mesmo ritmo (.26s) em que a
+     folha desliza — antes ele aparecia de uma vez, seco */
+  opacity:0;transition:opacity .26s ease;
 }
+.backdrop.on{opacity:1}
 .sheet{
   position:fixed;left:0;right:0;bottom:0;z-index:60;
   max-height:88dvh;display:flex;flex-direction:column;
@@ -335,7 +346,7 @@ body.no-scroll{overflow:hidden}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .drawer-title{font-size:17px;font-weight:800;color:var(--paper)}
 .drawer-version{margin:-8px 2px 14px}
-.version-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(205,146,100,.18);border:1px solid rgba(205,146,100,.5);color:var(--cream);font-size:12px;font-weight:700;letter-spacing:.05em}
+.version-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(124,92,214,.2);border:1px solid rgba(124,92,214,.55);color:var(--cream);font-size:12px;font-weight:700;letter-spacing:.05em}
 .drawer-item{
   display:block;width:100%;text-align:left;margin:0 0 8px;
   padding:14px 14px;border-radius:14px;border:1px solid rgba(251,229,191,.1);
@@ -343,7 +354,7 @@ body.no-scroll{overflow:hidden}
   font-size:15.5px;font-weight:600;cursor:pointer;
   transition:background .15s ease, transform .12s ease;
 }
-.drawer-item:active{background:rgba(205,146,100,.18);transform:scale(.985)}
+.drawer-item:active{background:rgba(124,92,214,.22);transform:scale(.985)}
 .drawer-foot{font-size:11.5px;color:var(--faint);line-height:1.6;margin:14px 2px 0}
 @media (min-width:760px){
   .sheet{
@@ -354,6 +365,60 @@ body.no-scroll{overflow:hidden}
   }
   .sheet.open{transform:translateX(0)}
   .drawer-item{font-size:16.5px;padding:16px}
+}
+
+/* ---------- Trava da Central (v3.1.0) ----------
+   Tela cheia por cima de tudo (z-index 90): enquanto ela está
+   visível, nenhum painel aparece. O PIN usa teclado numérico
+   grande, no formato que os apps de banco já ensinaram. */
+.lock-screen{
+  position:fixed;inset:0;z-index:90;overflow-y:auto;
+  background-color:var(--navy);
+  background-image:radial-gradient(rgba(251,229,191,.05) .8px, transparent 1.2px);
+  background-size:19px 19px;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;
+}
+.lock-box{width:100%;max-width:340px;margin:auto;text-align:center}
+.lock-spark{color:var(--accent);font-size:30px;line-height:1}
+.lock-title{margin:10px 0 2px;font-size:24px;font-weight:800;letter-spacing:-0.01em;color:var(--paper)}
+.lock-title .accent{color:var(--accent)}
+.lock-msg{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.5;min-height:22px}
+.lock-dots{display:flex;gap:12px;justify-content:center;margin:20px 0 6px;min-height:14px}
+.lock-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--faint)}
+.lock-dot.full{background:var(--accent);border-color:var(--accent)}
+.lock-error{margin:8px 0 0;font-size:13.5px;font-weight:700;color:var(--money-neg);min-height:18px}
+.lock-pad{
+  display:grid;grid-template-columns:repeat(3,76px);gap:10px;justify-content:center;margin:16px 0 4px;
+}
+.lock-key{
+  height:60px;border-radius:50%;border:1px solid var(--border);
+  background:var(--glass-strong);color:var(--paper);
+  font-size:24px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;
+  transition:background .12s ease, transform .1s ease;
+}
+.lock-key:active{background:rgba(124,92,214,.3);transform:scale(.94)}
+.lock-key.util{font-size:16px;color:var(--muted)}
+.lock-ok{width:100%;margin-top:12px;padding:13px 16px;font-size:15px}
+.lock-ok:disabled{opacity:.45}
+.lock-bio{width:100%;margin-top:10px;padding:12px 16px;font-size:14.5px}
+.lock-link{
+  display:inline-block;margin-top:16px;background:none;border:none;cursor:pointer;
+  color:var(--accent);font-size:14px;font-weight:700;padding:8px 10px;
+}
+.lock-link:active{opacity:.65}
+.lock-note{margin:18px 0 0;font-size:12px;color:var(--faint);line-height:1.55}
+.lock-recover{
+  margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--glass);text-align:left;
+}
+.lock-recover p{margin:0 0 10px;font-size:13.5px;line-height:1.55;color:var(--paper)}
+.lock-recover .conn-actions{margin-top:4px}
+.lock-shake{animation:lockShake .3s ease}
+@keyframes lockShake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media (prefers-reduced-motion: reduce){
+  .lock-shake{animation:none}
+  .lock-key{transition:none}
 }
 
 /* ---------- Cores do dinheiro (regra do Reges, 2026-11-28) ----------
