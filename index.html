@@ -294,7 +294,7 @@
     <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
     <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
   </div>
-  <p class="drawer-version"><span class="version-tag">v3.1.2</span></p>
+  <p class="drawer-version"><span class="version-tag">v3.1.3</span></p>
   <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
   <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
   <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
@@ -308,7 +308,7 @@
   <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
   <hr class="sep">
   <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.1.2</p>
+  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.1.3</p>
 </nav>
 <div id="backdrop" class="backdrop" hidden></div>
 
@@ -371,7 +371,7 @@
           </div>
           <p class="conn-status" id="anuaisStatus"></p>
         </form>
-        <p class="fineprint">Despesas que chegam uma vez por ano: a provisão (valor do ano ÷ 12) é o quanto guardar por mês pra ninguém ser pego de surpresa. Ela aparece no bloco ¥ do Painel, na linha "Provisão de anuais (estimativa)", e a "Sobra livre (estimativa)" mostra o que sobra depois dela — a Sobra oficial não muda. A lista fica salva só neste aparelho.</p>
+        <p class="fineprint">Despesas que chegam uma vez por ano: a provisão (valor do ano ÷ 12) é o quanto guardar por mês pra ninguém ser pego de surpresa. Ela aparece no bloco ¥ do Painel, na linha "Provisão de anuais (estimativa)", e a "Sobra livre (estimativa)" mostra o que sobra depois dela — a Sobra oficial não muda. A lista fica salva neste aparelho e, com a ponte da Central configurada em ⚙️ Conexões, também na sua nuvem.</p>
       </div>
       <p class="fineprint">Tudo vem do último backup na nuvem de cada app — a Central só lê, nunca escreve nos outros apps. Valores em ¥ e em R$ ficam sempre separados, sem conversão. O que um app não registra, o painel não inventa: aparece "—". Se algum valor não bater, confira se todos os recibos do mês foram lançados no app Recibos.</p>
     </div>
@@ -498,7 +498,7 @@
             <button type="submit" class="btn-accent">Anotar remessa</button>
           </div>
         </form>
-        <p class="fineprint">Diário das suas remessas: as anotações manuais ficam salvas só neste aparelho. Com a ponte da Wise configurada em ⚙️ Conexões, as transferências reais entram sozinhas, marcadas como <strong>Wise</strong> — e uma anotação manual da mesma remessa (mesma data e mesmo valor em ¥) aparece uma vez só, sem apagar a anotação. Com a ponte atualizada, o extrato da Wise entra classificado: <strong>dinheiro adicionado</strong> e <strong>gasto online</strong> aparecem na lista, e uma anotação manual de um desses movimentos (mesma data e valor) também aparece uma vez só. A taxa mostrada é a efetiva de cada envio — quanto de real entrou por ¥ 1.000 enviados.</p>
+        <p class="fineprint">Diário das suas remessas: as anotações manuais ficam salvas neste aparelho e, com a ponte da Central configurada em ⚙️ Conexões, também na sua nuvem. Com a ponte da Wise configurada em ⚙️ Conexões, as transferências reais entram sozinhas, marcadas como <strong>Wise</strong> — e uma anotação manual da mesma remessa (mesma data e mesmo valor em ¥) aparece uma vez só, sem apagar a anotação. Com a ponte atualizada, o extrato da Wise entra classificado: <strong>dinheiro adicionado</strong> e <strong>gasto online</strong> aparecem na lista, e uma anotação manual de um desses movimentos (mesma data e valor) também aparece uma vez só. A taxa mostrada é a efetiva de cada envio — quanto de real entrou por ¥ 1.000 enviados.</p>
       </div>
     </div>
   </div>
@@ -518,7 +518,7 @@
           <button type="button" id="checkExport" class="btn-ghost">Exportar JSON</button>
           <label class="btn-ghost file-label">Importar JSON<input type="file" id="checkImport" accept="application/json" hidden></label>
         </div>
-        <p class="fineprint">A lista fica salva só neste aparelho (e no JSON que você exportar). Importar junta os itens — nunca apaga os que já estão aqui.</p>
+        <p class="fineprint">A lista fica salva neste aparelho, no JSON que você exportar e — com a ponte da Central configurada em ⚙️ Conexões — também na sua nuvem. Importar junta os itens — nunca apaga os que já estão aqui.</p>
       </div>
       <div class="glass-card" id="compCard">
         <h3 class="card-title">🧾 Comprovantes — contas do Brasil (R$)</h3>
@@ -575,6 +575,11 @@
         <input type="url" id="connWiseUrl" placeholder="https://script.google.com/macros/s/…" autocomplete="off" spellcheck="false">
         <label class="conn-label" for="connWiseKey">Chave secreta da Wise</label>
         <input type="text" id="connWiseKey" placeholder="chave…" autocomplete="off" spellcheck="false">
+        <label class="conn-label" for="connCentralUrl">☁️ Ponte da Central (registros próprios) — link do script</label>
+        <input type="url" id="connCentralUrl" placeholder="https://script.google.com/macros/s/…" autocomplete="off" spellcheck="false">
+        <label class="conn-label" for="connCentralKey">Chave secreta da Central</label>
+        <input type="text" id="connCentralKey" placeholder="chave…" autocomplete="off" spellcheck="false">
+        <p class="fineprint">A ponte da Central guarda no seu Drive os registros que você faz <strong>aqui dentro</strong> — checklist, diário de remessas, comprovantes, despesas anuais e saques — para eles aparecerem nos seus aparelhos. Sem ela, esses registros ficam só neste aparelho, como sempre foi.</p>
         <div class="conn-actions">
           <button type="button" id="connSave" class="btn-accent">Salvar conexões</button>
           <button type="button" id="syncNow" class="btn-ghost">↻ Sincronizar agora</button>
@@ -611,7 +616,7 @@
     <div class="sheet-body">
       <div class="glass-card">
         <p class="fineprint top">As chaves das pontes ficam guardadas no <strong>app Senhas do iPhone</strong>, protegidas pelo Face ID. Guardados lá:</p>
-        <p class="fineprint">🔑 Salro – Ponte Salário<br>🔑 Salro – Ponte IR<br>🔑 Salro – Ponte Recibos<br>🔑 Salro – Ponte Vendas</p>
+        <p class="fineprint">🔑 Salro – Ponte Salário<br>🔑 Salro – Ponte IR<br>🔑 Salro – Ponte Recibos<br>🔑 Salro – Ponte Vendas<br>🔑 Salro – Ponte Central</p>
         <div class="conn-actions">
           <a class="btn-accent btn-link" href="shortcuts://run-shortcut?name=Abrir%20Senhas">Abrir o app Senhas</a>
         </div>
@@ -648,7 +653,7 @@
           <button type="button" class="btn-accent" data-open-sheet="sheet-manual">📖 Abrir o manual da Central</button>
         </div>
       </div>
-      <p class="fineprint">Salro Central v3.1.2 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
+      <p class="fineprint">Salro Central v3.1.3 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
     </div>
   </div>
 
@@ -688,13 +693,13 @@
       </div>
       <div class="glass-card">
         <h3 class="card-title">⚙️ Pontes: como ligar um app</h3>
-        <p class="fineprint top">Abra <strong>⚙️ Conexões</strong> (pela raiz da árvore, pelo tronco em Configurações ou pelo menu ☰) e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. Ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
-        <p class="fineprint">Você está usando a <strong>Salro Central v3.1.2</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
+        <p class="fineprint top">Abra <strong>⚙️ Conexões</strong> (pela raiz da árvore, pelo tronco em Configurações ou pelo menu ☰) e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. A última da lista é a <strong>ponte da própria Central</strong>: ela guarda os registros que você faz aqui dentro. Link e chave ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
+        <p class="fineprint">Você está usando a <strong>Salro Central v3.1.3</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
       </div>
       <div class="glass-card">
-        <h3 class="card-title">☁️ Sincronização (v3.1.2)</h3>
-        <p class="fineprint top">A Central <strong>puxa sozinha</strong>: toda vez que você abre o app — e ao voltar pra ele — ela relê os backups dos outros apps pelas pontes, sem você tocar em nada. O selo no topo, ao lado do título, mostra o estado: <strong>☁️ sincronizando…</strong> durante a leitura, <strong>☁️ sincronizado · hora</strong> quando todas as pontes responderam, e <strong>⚠️ leitura pendente</strong> quando alguma ponte não respondeu (a Central segue mostrando a última leitura boa e tenta de novo na próxima abertura ou volta).</p>
-        <p class="fineprint">Atenção: os registros que você faz <strong>dentro da Central</strong> — checklist, diário de remessas, comprovantes, despesas anuais e saques — ainda <strong>não têm ponte própria</strong>: ficam só neste aparelho e não sobem pra nuvem. O checklist pode ser exportado e importado em outro aparelho pela folha do Checklist (a importação junta os itens, sem apagar nada). Uma ponte própria da Central é o próximo passo para esses registros sincronizarem como os dos outros apps.</p>
+        <h3 class="card-title">☁️ Sincronização e a ponte da Central (v3.1.3)</h3>
+        <p class="fineprint top">A Central <strong>puxa sozinha</strong>: toda vez que você abre o app — e ao voltar pra ele — ela relê os backups dos outros apps pelas pontes, sem você tocar em nada. O selo no topo, ao lado do título, mostra o estado: <strong>☁️ sincronizando…</strong> durante a leitura ou o envio, <strong>☁️ sincronizado · hora</strong> quando todas as pontes responderam e nada ficou pendente, e <strong>⚠️ sincronização pendente</strong> quando alguma ponte não respondeu ou há envio esperando (a Central segue mostrando a última leitura boa e tenta de novo sozinha).</p>
+        <p class="fineprint">Novo na v3.1.3: os registros que você faz <strong>dentro da Central</strong> — checklist, diário de remessas, comprovantes, despesas anuais e saques — ganharam a <strong>ponte própria da Central</strong>. Com o link e a chave dela colados em ⚙️ Conexões, eles sobem pra sua nuvem sozinhos alguns segundos depois de cada mudança (e ao sair do app), e descem ao abrir ou voltar — assim aparecem nos seus aparelhos. A junção é cuidadosa: nada é apagado por estar faltando de um lado; se o mesmo registro mudar em dois aparelhos, vale a mudança mais nova; e o que você apagar num aparelho some dos outros também. Sem a ponte configurada, nada muda: esses registros ficam só neste aparelho, como sempre. O checklist continua podendo ser exportado e importado em outro aparelho pela folha do Checklist (a importação junta os itens, sem apagar nada).</p>
       </div>
       <div class="glass-card">
         <h3 class="card-title">🔒 A trava da Central (novo na v3.1.0)</h3>
