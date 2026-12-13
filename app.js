@@ -1,11 +1,14 @@
 'use strict';
 /* Salro Central — dashboard pessoal.
-   Lê SOMENTE os backups que os apps Salário, IR, Recibos e Vendas
-   guardam no Drive (via as pontes Apps Script que o dono configura
-   em ⚙️ Conexões) e as transferências da ponte Wise (só leitura).
-   Link e chave das pontes ficam só no localStorage deste aparelho —
-   nunca no código, nunca em exportações. Os apps continuam
-   independentes; aqui é só leitura. */
+   Lê os backups que os apps Salário, IR, Recibos e Vendas guardam
+   no Drive (via as pontes Apps Script que o dono configura em
+   ⚙️ Conexões) e as transferências da ponte Wise (só leitura) —
+   nos outros apps a Central nunca escreve. Os registros PRÓPRIOS
+   da Central (checklist, diário de remessas, comprovantes, anuais,
+   saques) sincronizam pela ponte própria da Central (v3.1.3),
+   quando configurada. Link e chave das pontes ficam só no
+   localStorage deste aparelho — nunca no código, nunca em
+   exportações. */
 
 /* ================= Cálculos puros (testáveis) ================= */
 const SalroCalc = (() => {
@@ -789,6 +792,62 @@ const SalroCalc = (() => {
     return out;
   }
 
+  /* ---- Ponte própria da Central (v3.1.3): junção dos registros
+     PRÓPRIOS (checklist, diário de remessas, comprovantes, anuais,
+     saques) entre este aparelho e a nuvem. Merge SEM apagar: por
+     id, o mais novo (updatedAt) vence; exclusão viaja como
+     tombstone {col, id, deletedAt} e só vence item mais velho que
+     ela — item editado/recriado depois da exclusão vive e o
+     tombstone cai. Seeds aplicadas: união. Empate de carimbo com
+     conteúdo diferente: desempate determinístico pelo JSON maior,
+     pra os aparelhos convergirem sem depender de quem puxou
+     primeiro. Item antigo sem carimbo vale 0 (semente idêntica nos
+     dois lados junta sem conflito). */
+  const OWN_COLS = ['checklist', 'remessas', 'comprovantes', 'anuais', 'saques'];
+  function ownStamp(it) {
+    const n = Number(it && (it.updatedAt != null ? it.updatedAt : it.createdAt));
+    return isFinite(n) ? n : 0;
+  }
+  function mergeOwnData(local, remote) {
+    const L = local || {}, R = remote || {};
+    const tombs = {};
+    [L.tombstones, R.tombstones].forEach((list) => {
+      (Array.isArray(list) ? list : []).forEach((tb) => {
+        if (!tb || OWN_COLS.indexOf(tb.col) < 0 || tb.id == null) return;
+        const k = tb.col + '|' + tb.id;
+        const at = Number(tb.deletedAt) || 0;
+        if (!tombs[k] || at > tombs[k].deletedAt) tombs[k] = { col: tb.col, id: tb.id, deletedAt: at };
+      });
+    });
+    const out = {};
+    OWN_COLS.forEach((col) => {
+      const byId = {};
+      [L[col], R[col]].forEach((list) => {
+        (Array.isArray(list) ? list : []).forEach((it) => {
+          if (!it || it.id == null) return;
+          const cur = byId[it.id];
+          if (!cur) { byId[it.id] = it; return; }
+          const a = ownStamp(cur), b = ownStamp(it);
+          if (b > a || (b === a && JSON.stringify(it) > JSON.stringify(cur))) byId[it.id] = it;
+        });
+      });
+      out[col] = Object.keys(byId).map((id) => byId[id]).filter((it) => {
+        const tb = tombs[col + '|' + it.id];
+        if (!tb) return true;
+        if (tb.deletedAt >= ownStamp(it)) return false;
+        delete tombs[col + '|' + it.id];
+        return true;
+      });
+    });
+    const seeds = {};
+    [L.seedsAplicadas, R.seedsAplicadas].forEach((list) => {
+      (Array.isArray(list) ? list : []).forEach((s) => { if (typeof s === 'string') seeds[s] = true; });
+    });
+    out.seedsAplicadas = Object.keys(seeds);
+    out.tombstones = Object.keys(tombs).map((k) => tombs[k]);
+    return out;
+  }
+
   /* ---- Salro Link: texto de conexão que o dono cola no assistente dele ---- */
   const LINK_APPS = {
     sal: { nome: 'Salro Salário', dica: 'Os dados são um despejo das chaves internas do app (prefixo msj-); os meses fechados ficam nas chaves msj-v4-3-months-AAAA-MM e os dias nas chaves msj-v4-2-days-AAAA-MM-DD.' },
@@ -841,7 +900,7 @@ const SalroCalc = (() => {
     ].join('\n');
   }
 
-  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx };
+  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx, OWN_COLS, mergeOwnData };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SalroCalc;
@@ -855,11 +914,13 @@ if (typeof document !== 'undefined') (() => {
     recUrl: 'central-recibosUrl', recKey: 'central-recibosKey',
     venUrl: 'central-conn-vendas-url', venKey: 'central-conn-vendas-key',
     wiseUrl: 'central-conn-wise-url', wiseKey: 'central-conn-wise-key',
+    cenUrl: 'central-conn-central-url', cenKey: 'central-conn-central-key',
     cacheSal: 'central-cache-salario', cacheIr: 'central-cache-ir', cacheRec: 'central-cache-recibos',
     cacheVen: 'central-cache-vendas', cacheWise: 'central-wise',
     checklist: 'central-checklist', demo: 'central-demo', remessas: 'central-remessas',
     saques: 'central-saques', comprovantes: 'central-comprovantes',
     anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas',
+    tombstones: 'central-tombstones', ownPending: 'central-ponte-pendente',
     lock: 'central-lock', lockPrompted: 'central-lock-prompted',
     lastSyncOk: 'central-last-sync-ok'
   };
@@ -875,7 +936,8 @@ if (typeof document !== 'undefined') (() => {
     ir: { url: LS.irUrl, key: LS.irKey },
     rec: { url: LS.recUrl, key: LS.recKey },
     ven: { url: LS.venUrl, key: LS.venKey },
-    wise: { url: LS.wiseUrl, key: LS.wiseKey }
+    wise: { url: LS.wiseUrl, key: LS.wiseKey },
+    cen: { url: LS.cenUrl, key: LS.cenKey }
   };
   const CACHE_KEYS = { sal: LS.cacheSal, ir: LS.cacheIr, rec: LS.cacheRec, ven: LS.cacheVen };
   const conn = (app) => {
@@ -886,6 +948,183 @@ if (typeof document !== 'undefined') (() => {
     };
   };
   const hasConn = (app) => { const c = conn(app); return !!(c.url && c.key); };
+
+  /* ================= Ponte própria da Central (v3.1.3) =================
+     Os registros que nascem DENTRO da Central — checklist, diário
+     de remessas, comprovantes do Brasil, despesas anuais, saques e
+     as seeds aplicadas — ganham a própria ponte (Apps Script/Drive,
+     mesmo padrão dos outros apps): envelope completo
+     {app, version, exportedAt, data}, GET ?key&action=read,
+     POST ?key&action=write. Sem link+chave em ⚙️ Conexões, nada
+     muda: os registros ficam só neste aparelho, como sempre.
+     Com a ponte: mudou → envia sozinho (espera ~4s juntando
+     mudanças; ao sair do app tenta na hora); abriu/voltou → puxa e
+     junta (máx. 1×/min pelo maybeResync). A junção nunca apaga por
+     ausência: por id, mais-novo-vence, e exclusão viaja como
+     tombstone (SalroCalc.mergeOwnData). Antes de enviar, RELÊ a
+     nuvem e junta — nunca sobrescreve o que outro aparelho gravou.
+     A pendência de envio fica gravada (central-ponte-pendente) e
+     sobrevive a fechar o app: tenta de novo ao abrir, ao voltar,
+     quando a internet volta e a cada 30s enquanto o app estiver
+     aberto. Modo demonstração nunca sincroniza. Link e chave ficam
+     só neste aparelho, fora do envelope. */
+  const OWN_LS = { checklist: LS.checklist, remessas: LS.remessas, comprovantes: LS.comprovantes, anuais: LS.anuais, saques: LS.saques };
+  let ownPushTimer = null, ownRetryTimer = null, ownSyncing = false, ownError = false, ownDirtyGen = 0;
+  const ownPending = () => store.getRaw(LS.ownPending, '') === '1';
+  function ownLocalData() {
+    const d = {};
+    SalroCalc.OWN_COLS.forEach((col) => { const v = store.get(OWN_LS[col], []); d[col] = Array.isArray(v) ? v : []; });
+    const seeds = store.get(LS.seedsAplicadas, []);
+    d.seedsAplicadas = Array.isArray(seeds) ? seeds : [];
+    const tombs = store.get(LS.tombstones, []);
+    d.tombstones = Array.isArray(tombs) ? tombs : [];
+    return d;
+  }
+  function ownApplyData(d) {
+    SalroCalc.OWN_COLS.forEach((col) => store.set(OWN_LS[col], d[col] || []));
+    store.set(LS.seedsAplicadas, d.seedsAplicadas || []);
+    store.set(LS.tombstones, d.tombstones || []);
+    renderChecklist(); renderRemessas(); renderComprovantes(); renderAnuais();
+    renderBanco(); renderHoje(); renderVida();
+  }
+  /* Grava uma coleção própria carimbando o que mudou (updatedAt) e
+     transformando o que sumiu em tombstone — é o que permite o
+     merge mais-novo-vence e a exclusão viajar pra nuvem. Item que
+     não mudou mantém o carimbo que já tinha. */
+  function ownSave(col, list) {
+    const prev = store.get(OWN_LS[col], []);
+    const prevById = {};
+    (Array.isArray(prev) ? prev : []).forEach((it) => { if (it && it.id != null) prevById[it.id] = it; });
+    const now = Date.now();
+    const seen = {};
+    const strip = (o) => { const c = Object.assign({}, o); delete c.updatedAt; return JSON.stringify(c); };
+    const stamped = (Array.isArray(list) ? list : []).map((it) => {
+      if (!it || it.id == null) return it;
+      seen[it.id] = true;
+      const old = prevById[it.id];
+      if (!old || strip(old) !== strip(it)) return Object.assign({}, it, { updatedAt: now });
+      if (it.updatedAt == null && old.updatedAt != null) return Object.assign({}, it, { updatedAt: old.updatedAt });
+      return it;
+    });
+    const tombs = store.get(LS.tombstones, []);
+    const tombList = Array.isArray(tombs) ? tombs.slice() : [];
+    let tombChanged = false;
+    Object.keys(prevById).forEach((id) => {
+      if (seen[id]) return;
+      const i = tombList.findIndex((tb) => tb.col === col && String(tb.id) === String(id));
+      const rec = { col, id: prevById[id].id, deletedAt: now };
+      if (i >= 0) tombList[i] = rec; else tombList.push(rec);
+      tombChanged = true;
+    });
+    store.set(OWN_LS[col], stamped);
+    if (tombChanged) store.set(LS.tombstones, tombList);
+    markOwnDirty();
+    return stamped;
+  }
+  function markOwnDirty() {
+    if (isDemo()) return;
+    ownDirtyGen++;
+    store.setRaw(LS.ownPending, '1');
+    renderSyncPill(lastEff || {});
+    if (hasConn('cen')) scheduleOwnPush(4000);
+  }
+  function scheduleOwnPush(ms) {
+    clearTimeout(ownPushTimer);
+    ownPushTimer = setTimeout(() => { ownPushNow(false); }, ms);
+  }
+  function scheduleOwnRetry() {
+    clearTimeout(ownRetryTimer);
+    ownRetryTimer = setTimeout(() => { ownSync(); }, 30000);
+  }
+  function flushOwnPush() {
+    if (ownPending() && hasConn('cen') && !isDemo()) {
+      clearTimeout(ownPushTimer);
+      ownPushNow(true);
+    }
+  }
+  function ownApiUrl(action) {
+    const c = conn('cen');
+    const sep = c.url.indexOf('?') >= 0 ? '&' : '?';
+    return c.url + sep + 'key=' + encodeURIComponent(c.key) + '&action=' + action;
+  }
+  async function ownFetchRemote() {
+    const r = await fetch(ownApiUrl('read'));
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    if (!j || j.ok === false) throw new Error((j && j.error) || 'resposta inválida');
+    if (!j.exists || !j.data) return null;
+    const env = j.data;
+    if (!env || env.app !== 'salro-central' || !env.data || typeof env.data !== 'object') throw new Error('envelope inválido');
+    return env.data;
+  }
+  /* Puxa e junta no aparelho. Devolve true quando o resultado
+     difere do que estava na nuvem (há o que enviar pra convergir)
+     ou quando a nuvem ainda está vazia (primeiro envio). */
+  async function ownPull() {
+    const remote = await ownFetchRemote();
+    if (!remote) return true;
+    const merged = SalroCalc.mergeOwnData(ownLocalData(), remote);
+    ownApplyData(merged);
+    return JSON.stringify(ownLocalData()) !== JSON.stringify(SalroCalc.mergeOwnData(remote, remote));
+  }
+  async function ownPushNow(keepalive) {
+    if (isDemo() || !hasConn('cen') || ownSyncing) return false;
+    ownSyncing = true;
+    renderSyncPill(lastEff || {});
+    const gen = ownDirtyGen;
+    try {
+      await ownPull(); /* releitura antes de enviar */
+      const body = JSON.stringify({
+        app: 'salro-central', version: '3.1.3',
+        exportedAt: new Date().toISOString(), data: ownLocalData()
+      });
+      const r = await fetch(ownApiUrl('write'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body, keepalive: !!keepalive
+      });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      if (!j || j.ok === false) throw new Error((j && j.error) || 'resposta inválida');
+      ownError = false;
+      if (ownDirtyGen === gen) store.setRaw(LS.ownPending, '');
+      else scheduleOwnPush(4000); /* mudou durante o envio: envia de novo */
+      return true;
+    } catch (e) {
+      ownError = true;
+      store.setRaw(LS.ownPending, '1');
+      scheduleOwnRetry();
+      return false;
+    } finally {
+      ownSyncing = false;
+      renderSyncPill(lastEff || {});
+    }
+  }
+  /* Ao abrir/voltar (via syncAll): se há envio pendente, envia
+     (que já relê e junta antes); senão puxa e junta, e só envia
+     se a junção trouxe algo que a nuvem ainda não tem. */
+  async function ownSync() {
+    if (isDemo() || !hasConn('cen')) { ownError = false; return; }
+    if (ownPending()) { await ownPushNow(false); return; }
+    if (ownSyncing) return;
+    ownSyncing = true;
+    renderSyncPill(lastEff || {});
+    try {
+      const precisaEnviar = await ownPull();
+      ownError = false;
+      ownSyncing = false;
+      if (precisaEnviar) {
+        store.setRaw(LS.ownPending, '1');
+        await ownPushNow(false);
+      }
+    } catch (e) {
+      ownError = true;
+      scheduleOwnRetry();
+    } finally {
+      ownSyncing = false;
+      renderSyncPill(lastEff || {});
+    }
+  }
 
   /* ================= Trava da Central (v3.1.0) =================
      Porta de abertura do app inteiro (D1), pedida a cada abertura
@@ -1683,26 +1922,23 @@ if (typeof document !== 'undefined') (() => {
       status[app].error = true;
     }
   }
-  /* Selo de sincronização (v3.1.2 — honesto): a hora é a da última
-     LEITURA completa das pontes configuradas, não a do backup mais
-     novo. Antes, com todas as pontes fora do ar, o selo seguia
-     dizendo "sincronizado" com a hora de um backup antigo. Agora:
-     sincronizando… durante a leitura; ⚠️ leitura pendente quando
-     alguma ponte configurada falhou (mostrando a última leitura
-     boa, se houver); sincronizado · hora quando todas responderam.
-     Sem nenhuma ponte configurada, o selo some (o caminho é
-     ⚙️ Conexões). Os registros PRÓPRIOS da Central (checklist,
-     diário de remessas, comprovantes, anuais, saques) não têm ponte
-     própria: ficam só neste aparelho — o selo fala só da leitura
-     dos outros apps. */
+  /* Selo de sincronização (v3.1.2, ponte própria na v3.1.3 —
+     honesto): a hora é a da última sincronização COMPLETA das
+     pontes configuradas, não a do backup mais novo. Agora:
+     sincronizando… durante a leitura/envio; ⚠️ sincronização
+     pendente quando alguma ponte configurada falhou OU há envio
+     da ponte própria esperando (mostrando a última hora boa, se
+     houver); sincronizado · hora quando todas responderam e nada
+     ficou pendente. Sem nenhuma ponte configurada, o selo some
+     (o caminho é ⚙️ Conexões). */
   let syncInFlight = false;
   function renderSyncPill(st) {
     const pill = $('syncPill');
     if (!pill) return;
     if (isDemo()) { pill.textContent = '✦ demonstração'; pill.className = 'sync-pill'; pill.hidden = false; return; }
-    const configured = ['sal', 'ir', 'rec', 'ven', 'wise'].filter((k) => hasConn(k));
+    const configured = ['sal', 'ir', 'rec', 'ven', 'wise', 'cen'].filter((k) => hasConn(k));
     if (!configured.length) { pill.hidden = true; return; }
-    if (syncInFlight) {
+    if (syncInFlight || ownSyncing) {
       pill.textContent = '☁️ sincronizando…';
       pill.className = 'sync-pill busy';
       pill.hidden = false;
@@ -1710,13 +1946,14 @@ if (typeof document !== 'undefined') (() => {
     }
     const eff = st || lastEff || {};
     const failed = ['sal', 'ir', 'rec', 'ven'].some((k) => hasConn(k) && eff[k] && eff[k].error)
-      || (hasConn('wise') && !!window.__centralWiseError);
+      || (hasConn('wise') && !!window.__centralWiseError)
+      || (hasConn('cen') && (ownError || ownPending()));
     const lastOk = store.getRaw(LS.lastSyncOk, '');
     const lastOkTime = lastOk ? new Date(lastOk).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
     if (failed) {
       pill.textContent = lastOkTime
-        ? '⚠️ leitura pendente · última ' + lastOkTime
-        : '⚠️ leitura pendente';
+        ? '⚠️ sincronização pendente · última ' + lastOkTime
+        : '⚠️ sincronização pendente';
       pill.className = 'sync-pill warn';
     } else {
       pill.textContent = lastOkTime ? '☁️ sincronizado · ' + lastOkTime : '☁️ sincronizado';
@@ -1778,7 +2015,7 @@ if (typeof document !== 'undefined') (() => {
     if (!g) return;
     const eff = lastEff || {};
     const erroApps = ['sal', 'ir', 'rec', 'ven'].some((k) => eff[k] && eff[k].status === 'error');
-    g.classList.toggle('node-alert', erroApps || !!window.__centralWiseError);
+    g.classList.toggle('node-alert', erroApps || !!window.__centralWiseError || (hasConn('cen') && ownError));
   }
   function renderAll(status) {
     let eff = status;
@@ -1821,7 +2058,7 @@ if (typeof document !== 'undefined') (() => {
     const statusEl = $('connStatus');
     if (manual) statusEl.textContent = 'Sincronizando…';
     const status = {};
-    await Promise.all([syncApp('sal', status), syncApp('ir', status), syncApp('rec', status), syncApp('ven', status)]);
+    await Promise.all([syncApp('sal', status), syncApp('ir', status), syncApp('rec', status), syncApp('ven', status), ownSync()]);
     renderAll(status);
     await syncWise();
     renderConexoesAlert();
@@ -1832,14 +2069,18 @@ if (typeof document !== 'undefined') (() => {
       parts.push(hasConn('rec') ? (status.rec.status === 'ok' ? '<span class="ok">Recibos ✓</span>' : '<span class="err">Recibos: não foi possível ler — confira link e chave</span>') : 'Recibos: ponte não configurada');
       parts.push(hasConn('ven') ? (status.ven.status === 'ok' ? '<span class="ok">Vendas ✓</span>' : '<span class="err">Vendas: não foi possível ler — confira link e chave</span>') : 'Vendas: ponte não configurada');
       parts.push(hasConn('wise') ? (!window.__centralWiseError ? '<span class="ok">Wise ✓</span>' : '<span class="err">Wise: não foi possível ler — confira link e chave</span>') : 'Wise: ponte não configurada');
+      parts.push(hasConn('cen') ? (!ownError && !ownPending() ? '<span class="ok">Central ✓</span>' : '<span class="err">Central: registros próprios pendentes — confira link e chave da ponte da Central</span>') : 'Central: ponte não configurada (registros só neste aparelho)');
       statusEl.innerHTML = parts.join(' · ');
     }
     window.__centralStatus = status;
-    /* Última leitura COMPLETA (v3.1.2): só carimba quando toda
-       ponte configurada respondeu — é essa hora que o selo mostra. */
+    /* Última sincronização COMPLETA (v3.1.2; ponte própria na
+       v3.1.3): só carimba quando toda ponte configurada respondeu
+       e não há envio próprio pendente — é essa hora que o selo
+       mostra. */
     const allOk = ['sal', 'ir', 'rec', 'ven'].every((k) => !hasConn(k) || (status[k] && !status[k].error))
-      && (!hasConn('wise') || !window.__centralWiseError);
-    const anyConfigured = ['sal', 'ir', 'rec', 'ven', 'wise'].some((k) => hasConn(k));
+      && (!hasConn('wise') || !window.__centralWiseError)
+      && (!hasConn('cen') || (!ownError && !ownPending()));
+    const anyConfigured = ['sal', 'ir', 'rec', 'ven', 'wise', 'cen'].some((k) => hasConn(k));
     if (allOk && anyConfigured) store.setRaw(LS.lastSyncOk, new Date().toISOString());
   }
   /* Auto-atualização (padrão aprovado no Recibos v1.23 e no
@@ -1889,7 +2130,7 @@ if (typeof document !== 'undefined') (() => {
     if (mudou) { store.set(LS.checklist, items); store.set(LS.seedsAplicadas, aplicadas); }
     return items;
   }
-  function saveChecklist(items) { store.set(LS.checklist, items); renderChecklist(); }
+  function saveChecklist(items) { ownSave('checklist', items); renderChecklist(); }
   function fmtDue(iso) {
     const [y, m, d] = iso.split('-');
     return 'vence ' + d + '/' + m + '/' + y;
@@ -1924,8 +2165,8 @@ if (typeof document !== 'undefined') (() => {
   }
 
   /* ---------- Anuais previstas (v2.8.0) ----------
-     Despesas que chegam uma vez por ano, guardadas SÓ na
-     Central (central-anuais, neste aparelho). A semente nasce
+     Despesas que chegam uma vez por ano, guardadas na Central
+     (central-anuais; sobem pela ponte própria, v3.1.3). A semente nasce
      UMA vez — quando a chave ainda não existe; se ele apagar
      tudo, a lista fica vazia e a semente NÃO volta. Tudo aqui
      é ESTIMATIVA de planejamento (regra dele, 2026-12-02):
@@ -1945,7 +2186,7 @@ if (typeof document !== 'undefined') (() => {
     }
     return items;
   }
-  function saveAnuais(list) { store.set(LS.anuais, list); renderAnuais(); renderVida(); }
+  function saveAnuais(list) { ownSave('anuais', list); renderAnuais(); renderVida(); }
   /* v3.0.0: o fruto das Anuais pulsa devagar (sem selo) quando
      alguma cobrança prevista está a ≤2 meses — a folha do Painel
      mostra qual é. Distância em meses do ano (a cobrança se repete
@@ -2271,7 +2512,7 @@ if (typeof document !== 'undefined') (() => {
   function wiseDebitoAtual(ym) {
     return SalroCalc.wiseDebitoMes(loadWiseTransfers(), loadWiseActivities(), ym);
   }
-  function saveRemessas(list) { store.set(LS.remessas, list); renderRemessas(); renderHoje(); renderVida(); }
+  function saveRemessas(list) { ownSave('remessas', list); renderRemessas(); renderHoje(); renderVida(); }
   function fmtJpyCompact(v) {
     if (v >= 10000) return '¥ ' + Math.round(v / 1000).toLocaleString('pt-BR') + ' mil';
     return SalroCalc.fmtJPY(v);
@@ -2342,8 +2583,8 @@ if (typeof document !== 'undefined') (() => {
   }
 
   /* ---------- Comprovantes do Brasil (R$) ----------
-     Guardados SÓ na Central (central-comprovantes, neste
-     aparelho): foto como evidência + os campos lidos do
+     Guardados na Central (central-comprovantes; sobem pela
+     ponte própria, v3.1.3, foto incluída): foto como evidência + os campos lidos do
      comprovante (favorecido, emissor, valor R$, vencimento,
      pago em). Ao guardar, se casar com um item aberto do
      checklist (SalroCalc.matchComprovante), o item é marcado
@@ -2354,7 +2595,7 @@ if (typeof document !== 'undefined') (() => {
     const v = store.get(LS.comprovantes, []);
     return Array.isArray(v) ? v.filter((c) => c && isFinite(Number(c.valorBrl))) : [];
   }
-  function saveComprovantes(list) { store.set(LS.comprovantes, list); renderComprovantes(); renderVida(); }
+  function saveComprovantes(list) { ownSave('comprovantes', list); renderComprovantes(); renderVida(); }
   function renderComprovantes() {
     const box = $('compList');
     if (!box) return;
@@ -2388,8 +2629,8 @@ if (typeof document !== 'undefined') (() => {
   }
 
   /* ---------- Banco (Yucho): estimativa por pessoa ----------
-     Diário LOCAL de saques em dinheiro (central-saques, só neste
-     aparelho, nunca sincronizado — como o diário de remessas).
+     Diário de saques em dinheiro (central-saques; sobe pela
+     ponte própria, v3.1.3 — como o diário de remessas).
      Cada lançamento é de UMA pessoa, com a mesma identidade que
      o app Salário usa ('principal' ou o id do funcionário),
      porque as contas são separadas: o salário de cada um cai só
@@ -2403,7 +2644,7 @@ if (typeof document !== 'undefined') (() => {
     const v = store.get(LS.saques, []);
     return Array.isArray(v) ? v.filter((s) => s && typeof s.emp === 'string' && typeof s.date === 'string' && isFinite(Number(s.amount))) : [];
   }
-  function saveSaques(list) { store.set(LS.saques, list); renderBanco(); }
+  function saveSaques(list) { ownSave('saques', list); renderBanco(); }
   function renderBanco() {
     const box = $('salBancoBox'), pill = $('hubNodeSalarioBanco'), pillVal = $('hubNodeSalarioBancoValue');
     if (!box) return;
@@ -2579,6 +2820,8 @@ if (typeof document !== 'undefined') (() => {
     $('connVendasKey').value = store.getRaw(LS.venKey, '');
     $('connWiseUrl').value = store.getRaw(LS.wiseUrl, '');
     $('connWiseKey').value = store.getRaw(LS.wiseKey, '');
+    $('connCentralUrl').value = store.getRaw(LS.cenUrl, '');
+    $('connCentralKey').value = store.getRaw(LS.cenKey, '');
     $('connSave').addEventListener('click', () => {
       store.setRaw(LS.salUrl, $('connSalarioUrl').value.trim());
       store.setRaw(LS.salKey, $('connSalarioKey').value.trim());
@@ -2590,6 +2833,8 @@ if (typeof document !== 'undefined') (() => {
       store.setRaw(LS.venKey, $('connVendasKey').value.trim());
       store.setRaw(LS.wiseUrl, $('connWiseUrl').value.trim());
       store.setRaw(LS.wiseKey, $('connWiseKey').value.trim());
+      store.setRaw(LS.cenUrl, $('connCentralUrl').value.trim());
+      store.setRaw(LS.cenKey, $('connCentralKey').value.trim());
       if (isDemo()) store.setRaw(LS.demo, '');
       $('connStatus').textContent = 'Conexões salvas. Sincronizando…';
       refreshLinkStates();
@@ -2961,9 +3206,15 @@ if (typeof document !== 'undefined') (() => {
     // primeira pintura a partir do cache, depois sincroniza
     renderAll({ sal: cachedState(LS.cacheSal), ir: cachedState(LS.cacheIr), rec: cachedState(LS.cacheRec), ven: cachedState(LS.cacheVen) });
     syncAll(false);
-    // auto-atualização ao voltar pro app (silenciosa, máx. 1×/min)
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) maybeResync(); });
+    // auto-atualização ao voltar pro app (silenciosa, máx. 1×/min);
+    // ao SAIR, a ponte própria tenta enviar o pendente na hora
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) maybeResync();
+      else flushOwnPush();
+    });
     window.addEventListener('focus', maybeResync);
+    window.addEventListener('pagehide', flushOwnPush);
+    window.addEventListener('online', () => { if (ownPending()) ownPushNow(false); });
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
