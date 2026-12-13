@@ -860,7 +860,8 @@ if (typeof document !== 'undefined') (() => {
     checklist: 'central-checklist', demo: 'central-demo', remessas: 'central-remessas',
     saques: 'central-saques', comprovantes: 'central-comprovantes',
     anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas',
-    lock: 'central-lock', lockPrompted: 'central-lock-prompted'
+    lock: 'central-lock', lockPrompted: 'central-lock-prompted',
+    lastSyncOk: 'central-last-sync-ok'
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -1682,25 +1683,45 @@ if (typeof document !== 'undefined') (() => {
       status[app].error = true;
     }
   }
+  /* Selo de sincronização (v3.1.2 — honesto): a hora é a da última
+     LEITURA completa das pontes configuradas, não a do backup mais
+     novo. Antes, com todas as pontes fora do ar, o selo seguia
+     dizendo "sincronizado" com a hora de um backup antigo. Agora:
+     sincronizando… durante a leitura; ⚠️ leitura pendente quando
+     alguma ponte configurada falhou (mostrando a última leitura
+     boa, se houver); sincronizado · hora quando todas responderam.
+     Sem nenhuma ponte configurada, o selo some (o caminho é
+     ⚙️ Conexões). Os registros PRÓPRIOS da Central (checklist,
+     diário de remessas, comprovantes, anuais, saques) não têm ponte
+     própria: ficam só neste aparelho — o selo fala só da leitura
+     dos outros apps. */
+  let syncInFlight = false;
   function renderSyncPill(st) {
     const pill = $('syncPill');
     if (!pill) return;
-    if (isDemo()) { pill.textContent = '✦ demonstração'; pill.hidden = false; return; }
-    let latest = null;
-    ['sal', 'ir', 'rec', 'ven'].forEach((k) => {
-      const s = st && st[k];
-      if (s && s.status === 'ok' && s.resp && s.resp.updatedAt) {
-        const t = new Date(s.resp.updatedAt).getTime();
-        if (!isNaN(t) && (latest === null || t > latest)) latest = t;
-      }
-    });
-    const wc = store.get(LS.cacheWise, null);
-    if (wc && wc.syncedAt) {
-      const t = new Date(wc.syncedAt).getTime();
-      if (!isNaN(t) && (latest === null || t > latest)) latest = t;
+    if (isDemo()) { pill.textContent = '✦ demonstração'; pill.className = 'sync-pill'; pill.hidden = false; return; }
+    const configured = ['sal', 'ir', 'rec', 'ven', 'wise'].filter((k) => hasConn(k));
+    if (!configured.length) { pill.hidden = true; return; }
+    if (syncInFlight) {
+      pill.textContent = '☁️ sincronizando…';
+      pill.className = 'sync-pill busy';
+      pill.hidden = false;
+      return;
     }
-    if (latest === null) { pill.hidden = true; return; }
-    pill.textContent = 'sincronizado · ' + new Date(latest).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const eff = st || lastEff || {};
+    const failed = ['sal', 'ir', 'rec', 'ven'].some((k) => hasConn(k) && eff[k] && eff[k].error)
+      || (hasConn('wise') && !!window.__centralWiseError);
+    const lastOk = store.getRaw(LS.lastSyncOk, '');
+    const lastOkTime = lastOk ? new Date(lastOk).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (failed) {
+      pill.textContent = lastOkTime
+        ? '⚠️ leitura pendente · última ' + lastOkTime
+        : '⚠️ leitura pendente';
+      pill.className = 'sync-pill warn';
+    } else {
+      pill.textContent = lastOkTime ? '☁️ sincronizado · ' + lastOkTime : '☁️ sincronizado';
+      pill.className = 'sync-pill';
+    }
     pill.hidden = false;
   }
   /* ---------- Ponte Wise (Remessas): SÓ LEITURA ----------
@@ -1788,9 +1809,13 @@ if (typeof document !== 'undefined') (() => {
   async function syncAll(manual) {
     if (syncingNow) return;
     syncingNow = true;
+    syncInFlight = true;
     lastSyncAt = Date.now();
+    renderSyncPill(lastEff || {});
     try { await syncAllInner(manual); } catch (e) { /* um erro não trava os próximos syncs */ }
+    syncInFlight = false;
     syncingNow = false;
+    renderSyncPill(lastEff || {});
   }
   async function syncAllInner(manual) {
     const statusEl = $('connStatus');
@@ -1810,6 +1835,12 @@ if (typeof document !== 'undefined') (() => {
       statusEl.innerHTML = parts.join(' · ');
     }
     window.__centralStatus = status;
+    /* Última leitura COMPLETA (v3.1.2): só carimba quando toda
+       ponte configurada respondeu — é essa hora que o selo mostra. */
+    const allOk = ['sal', 'ir', 'rec', 'ven'].every((k) => !hasConn(k) || (status[k] && !status[k].error))
+      && (!hasConn('wise') || !window.__centralWiseError);
+    const anyConfigured = ['sal', 'ir', 'rec', 'ven', 'wise'].some((k) => hasConn(k));
+    if (allOk && anyConfigured) store.setRaw(LS.lastSyncOk, new Date().toISOString());
   }
   /* Auto-atualização (padrão aprovado no Recibos v1.23 e no
      Salário V6.1.6): ao abrir, o syncAll já roda; ao VOLTAR pro
