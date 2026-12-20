@@ -1,13 +1,12 @@
 /* Salro Central — service worker: rede primeiro, cache de reserva */
-const CACHE = 'salro-central-v3-1-3';
+const CACHE = 'salro-central-v3-2-1-2026-12-20';
 const SHELL = [
   './',
   './index.html',
   './app.js',
   './styles.css',
   './manifest.webmanifest',
-  './IMG_6773.png',
-  './IMG_6772.png'
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

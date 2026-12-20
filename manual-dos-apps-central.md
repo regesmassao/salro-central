@@ -1,0 +1,201 @@
+# Manual dos apps Salro — capítulo: Central
+
+> Capítulo pronto para o manual dos apps (regra: mudança no app entra no
+> manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Vale para a Central v3.2.1 (publicada em 2026-12-20), já com a
+> redistribuição de 2026-12-20 (4 abas embaixo, sem menu gaveta), a
+> camada do estudo dos 9 sites (2026-12-20: caixa de decisões,
+> diário "o que mudou" e rodapé que fecha) e o ciclo do mês
+> editável (início e fechamento).
+
+## O que é a Central
+
+A Central é a tela que junta tudo. Ela **não registra nada novo**: ela lê o
+que os outros apps já guardaram (Salário, Recibos, Meu IR, Vendas) e mostra
+o resumo num lugar só. Valores em ienes (¥) e em reais (R$) ficam sempre
+separados, sem conversão.
+
+## Ao abrir: a aba 📅 Hoje
+
+1. Embaixo ficam **4 abas**, sempre no mesmo lugar, com ícone e nome:
+   **📅 Hoje**, **📈 Vida**, **✦ Apps** e **☰ Mais**. Toque numa aba
+   para trocar de tela. Não existe mais menu escondido.
+2. No topo do **Hoje**, a **árvore da Salro** continua sendo a cara da
+   Central — ela só encolheu para uma faixa. Os pontos **🇯🇵 Japão** e
+   **🇧🇷 Brasil** acendem onde há vida lida dos outros apps; sem
+   leitura, o ponto fica apagado e escrito "sem leitura ainda".
+   Tocar num fruto da árvore continua abrindo o painel dele.
+3. Logo abaixo, o cartão **📈 A vida está progredindo?** responde na
+   primeira tela: a sobra do período em ¥ com a % (o período aparece escrito), a meta em R$ com a % e
+   o nível — e embaixo, de quando é cada fonte ("Atualizado pelas
+   fontes"). Sem leitura, nenhum número é inventado.
+4. Quando algo pede uma decisão, aparece **✦ Uma decisão de cada
+   vez**: uma pergunta curta com **2 botões grandes** (ex.: uma conta
+   vencida lida do Recibos — "Já resolveu no Recibos?"). O botão
+   principal abre o lugar dono do registro; **Agora não** esconde só
+   aquela caixa por hoje — o alerta continua nas janelinhas e no
+   calendário, e a pergunta volta amanhã se ainda valer. A Central
+   **nunca marca conta como paga**: quem registra é o app Recibos.
+   Sem decisão pendente, a caixa nem aparece.
+5. As **janelinhas do dia** mostram atenção, contas a vencer em 7
+   dias, checklist pendente e anuais perto. Toque numa para abrir.
+6. **🗓 O que mudou** conta a história em linhas simples: o que
+   entrou hoje no Recibos (em ¥, com a % do gasto do período) e nas
+   Vendas (em R$, com a % do bruto do período que o app Vendas mandou) — linhas separadas, nunca
+   somadas. Para comparar com a leitura de outro dia ("era ¥ X, agora
+   ¥ Y"), a Central guarda neste aparelho só o resumo da última
+   leitura (sobra e % da meta). Não é um registro novo: é a foto do
+   resumo para contar a diferença. No modo demonstração, nada é
+   guardado.
+7. No **calendário do mês**, cada dia pode ter quadradinhos:
+   **laranja** = conta a vencer, **violeta** = vencimento do
+   checklist, **vermelho** = atenção (vencido ou vencendo já).
+   Toque no dia para ver o que vence nele.
+8. Embaixo: **⚠ Precisa de atenção** e **✦ Seu período em resumo** (cada linha escreve o período dela).
+9. No fim da tela, o **rodapé marinho** fecha a Central: o próximo
+   passo (**📅 Hoje**, **📈 Vida**, **✦ Apps**), a frase "Valorizando
+   cada momento." e o lembrete de que a Central só lê — quem
+   registra é cada app.
+
+## Aba 📈 Vida: ¥ e R$ lado a lado
+
+1. Toque na aba **📈 Vida**.
+2. Dois cartões grandes, lado a lado: **🇯🇵 Japão · ¥** (a sobra do
+   período, com a % do líquido e o período escrito) e **🇧🇷 Brasil · R$** (o patrimônio, com
+   a % da meta). ¥ e R$ **nunca são somados**.
+3. Toque num cartão para abrir o detalhe dele no **Painel da Vida**:
+   quanto passou na mão, quanto saiu (com a % de cada parte) e
+   quanto sobrou no Japão; investimentos, vendas e o bloco
+   **Liberdade financeira** no Brasil.
+4. Embaixo dos cartões, a **barra do nível de riqueza**: toque para
+   abrir o medidor completo (abaixo).
+
+## Aba ✦ Apps: a porta da Suite
+
+1. Toque na aba **✦ Apps**.
+2. Cada app tem uma **janelinha** com ícone e o número principal:
+   🌳 Salário, 🧾 Recibos, 📊 Meu IR, 💰 Vendas e ✈️ Remessas.
+3. Toque numa janelinha para ver a folha daquele app aqui dentro.
+   Dentro da folha, **Abrir o app →** leva ao app de verdade, que é
+   quem registra. A Central só lê e mostra.
+
+## Aba ☰ Mais: uso raro
+
+1. Toque na aba **☰ Mais**.
+2. Lá ficam **⚙️ Conexões** (as pontes, a planilha Excel e o modo
+   demonstração), **🔐 Cofre de senhas**, **⚙️ Configurações**
+   (ciclo do mês, trava e manual), **✅ Checklist** e **↻ Sincronizar agora**.
+3. A versão do app aparece no fim dessa aba e no rodapé.
+
+## Para onde foi cada item do menu antigo?
+
+O menu gaveta de 11 itens morreu. Nada se perdeu:
+
+| Antes (menu ☰) | Agora |
+|---|---|
+| 📅 Hoje | aba **📅 Hoje** |
+| 📈 Painel da Vida | aba **📈 Vida** (toque num cartão para o detalhe) |
+| 🌳 Salário | aba **✦ Apps** → janelinha Salário |
+| ✈️ Remessas | aba **✦ Apps** (ou **📈 Vida**) → janelinha Remessas |
+| 📊 Meu IR | aba **✦ Apps** → janelinha Meu IR |
+| 🧾 Recibos | aba **✦ Apps** → janelinha Recibos |
+| 💰 Vendas | aba **✦ Apps** → janelinha Vendas |
+| ✅ Checklist | aba **☰ Mais** → Checklist |
+| 🔐 Cofre de senhas | aba **☰ Mais** → Cofre |
+| ⚙️ Configurações | aba **☰ Mais** → Configurações |
+| ⚙️ Conexões | aba **☰ Mais** → Conexões |
+| ↻ Sincronizar agora | aba **☰ Mais** → Sincronizar agora |
+
+## 🗓️ Início e fechamento do seu ciclo (novo na v3.2.1)
+
+Cada pessoa começa e fecha o mês num dia diferente — quem é
+autônomo também. Se o seu ciclo fecha no dia 25, o seu mês de
+verdade começa no dia 26 e fecha no dia 25 do mês seguinte.
+
+1. Toque na aba **☰ Mais** → **⚙️ Configurações**.
+2. No cartão **🗓️ Início e fechamento do seu ciclo**, digite o
+   **dia de início** (1 a 31) e o **dia de fechamento** (1 a 31).
+   Mexeu num, o outro acompanha sozinho — o início é sempre o dia
+   seguinte ao fechamento, pra nenhum dia ficar de fora nem
+   entrar duas vezes.
+3. Confira o **exemplo com as datas reais** ("o período de agora
+   vai de … a …") e toque em **Salvar início e fechamento**.
+4. Para voltar ao normal, toque em **Usar o mês do calendário**.
+   Sem mexer em nada, vale o mês do calendário (dia 1 ao último
+   dia), como sempre foi. Se o dia não existir no mês (dia 31 em
+   fevereiro), o ciclo fecha no último dia do mês e o seguinte
+   começa no dia seguinte.
+
+**Onde o ciclo vale na Central:** onde ela soma por mês a partir
+das datas — o gasto e o que saiu do Recibos, a **sobra do
+período**, o resumo do período, o diário **🗓 O que mudou**, os
+saques e a Wise do período no banco estimado e as contas pagas
+dos comprovantes. O período aparece escrito onde o total aparece
+(ex.: 26 nov – 25 dez).
+
+**Onde o ciclo não vale:** resumo pronto de outro app não é
+recortado na Central. O líquido fechado do **Salário**, as
+**Vendas** e os proventos do **Meu IR** mostram o período/recorte
+do app dono, escrito na tela — se quiser tudo no mesmo período,
+configure o mesmo ciclo dentro de cada app. O calendário, os
+vencimentos e as despesas anuais continuam nas datas reais.
+
+Nada é apagado nem movido: só muda o agrupamento dos totais. A
+escolha fica salva só neste aparelho, não entra na nuvem nem no
+backup e não muda a sincronização nem as chaves das pontes. ¥ e
+R$ continuam separados, nunca somados.
+
+## Liberdade financeira: seu nível
+
+1. Na aba **📈 Vida**, toque na barra do nível (ou no cartão **🇧🇷 Brasil**) para abrir o bloco **Liberdade financeira — seu nível**. Nele, a palavra grande é o seu
+   nível de hoje na escada: vítima → sobrevivente → trabalhador → jogador →
+   construtor → arquiteto → soberano → visionário.
+2. Se aparecer uma seta (ex.: **Trabalhador → Jogador**), você está em
+   transição para o próximo nível.
+3. Toque em qualquer nível da escada para ler, em português simples, o que
+   ele significa. Nível com ✓ já foi vencido.
+4. **"Por que estou aqui"** é a evidência registrada no placar do mês.
+5. **"Para consolidar o próximo nível"** é o próximo passo, em uma frase
+   que dá para conferir no placar seguinte.
+6. A barra mostra quantos **% da meta de R$ 2 milhões** você já tem, com o
+   valor investido lido do app Meu IR e a data dessa leitura.
+7. Se aparecer "patrimônio ainda não lido", a Central ainda não conseguiu
+   ler o Meu IR — confira a ponte em **☰ Mais → ⚙️ Conexões**. Nenhum número é
+   inventado: sem leitura, não há %.
+
+O nível vem do placar mensal — a Central mostra, ela não decide sozinha.
+
+## Anuais previstas (despesas do ano)
+
+Despesas que chegam uma vez por ano (ex.: imposto da cidade). A Central
+divide o valor do ano por 12 e mostra a **provisão**: quanto guardar por
+mês para não ser pego de surpresa. São **valores estimados** de
+planejamento — podem mudar quando a cobrança oficial chegar.
+
+## Se algo não bater
+
+1. Abra o app da fonte (ex.: Recibos) e confira se tudo do mês foi lançado.
+2. Confira em **☰ Mais → ⚙️ Conexões** se as pontes estão configuradas.
+3. A Central mostra o último backup de cada app — a data aparece no topo
+   do Painel da Vida, em "Fontes".
+
+## Ocultar valores 👁️ (o olho, igual app de banco)
+
+No topo da tela tem o botão **👁️ Ocultar valores**. Toque nele e
+**todos os números da tela viram ••••** — valores, porcentagens,
+datas e horas. Os gráficos e as barrinhas ficam borrados, e o que
+está digitado nos campos também some. Toque em **👁️ Mostrar
+valores** para tudo voltar.
+
+- Serve para abrir o app perto de outras pessoas sem mostrar
+  quanto você tem guardado e investido.
+- O app **lembra a sua escolha neste aparelho**: se você deixou
+  escondido, ele abre escondido na próxima vez. Na primeira vez,
+  ele abre mostrando (para ninguém estranhar a tela cheia de
+  pontinhos sem saber por quê).
+- É privacidade visual, **não é senha nem cadeado**: quem pegar o
+  celular destravado pode tocar no olho e mostrar. Para travar o
+  aparelho, use o Face ID / código do iPhone.
+- **Atenção:** backup e planilha Excel exportados levam os valores
+  de verdade, mesmo com o olho fechado. Guarde esses arquivos com
+  o mesmo cuidado de sempre.
