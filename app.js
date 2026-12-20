@@ -24,6 +24,66 @@ const SalroCalc = (() => {
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const ymLabel = (ym) => MESES[Number(ym.split('-')[1]) - 1] + '/' + ym.split('-')[0].slice(2);
 
+  /* ---- Ciclo do mês editável (v3.2.1, correção dele 2026-12-20 —
+     mesmo padrão dos outros apps publicados) ----
+     Cada pessoa começa e fecha o mês num dia diferente (autônomo
+     também): quem fecha dia 25 vive de 26 a 25. Os DOIS dias são
+     editáveis e ligados — início é sempre o dia seguinte ao
+     fechamento (26→25, 1→31, 31→30) — garantindo o ano inteiro
+     sem buraco nem dobra. Sem configuração, período = mês do
+     calendário (dia 1 ao último), como sempre foi. A chave do
+     período continua 'AAAA-MM' (mês em que o ciclo FECHA); mês
+     curto fecha no último dia (31 em fevereiro → 28/29) e o
+     seguinte começa no dia seguinte.
+     Na Central o ciclo vale onde ELA agrupa por mês a partir de
+     datas (Recibos/saiu/sobra, saques, Wise do mês, comprovantes
+     pagos, diário). Resumo pronto de outro app (Salário fechado,
+     Vendas, proventos do Meu IR) NÃO é recortado aqui: a tela
+     rotula o período/recorte do app dono. Nada é apagado nem
+     movido; ¥ e R$ seguem separados. D null/omitido = calendário
+     (quem chama passa o ciclo salvo neste aparelho). */
+  function validCycleDay(v) { const n = Number(v); return (n >= 1 && n <= 31 && Math.round(n) === n) ? n : null; }
+  function cycleStartDayForClose(D) { return D >= 31 ? 1 : D + 1; }
+  function cycleCloseDayForStart(S) { return S <= 1 ? 31 : S - 1; }
+  function lastDayOfMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+  function cycleClosingDay(y, m, D) { return Math.min(D, lastDayOfMonth(y, m)); }
+  function periodKeyOf(iso, D) {
+    if (!iso) return '';
+    const s = String(iso);
+    const y = +s.slice(0, 4), m = (+s.slice(5, 7)) - 1, d = +s.slice(8, 10);
+    if (!y || m < 0 || m > 11 || !d) return s.slice(0, 7);
+    D = validCycleDay(D);
+    if (!D) return s.slice(0, 7);
+    if (d <= cycleClosingDay(y, m, D)) return y + '-' + pad2(m + 1);
+    const nd = new Date(y, m + 1, 1);
+    return nd.getFullYear() + '-' + pad2(nd.getMonth() + 1);
+  }
+  function periodRange(y, m, D) {
+    D = validCycleDay(D);
+    const iso = (yy, mm, dd) => yy + '-' + pad2(mm + 1) + '-' + pad2(dd);
+    if (!D) return { start: iso(y, m, 1), end: iso(y, m, lastDayOfMonth(y, m)) };
+    const end = iso(y, m, cycleClosingDay(y, m, D));
+    const prev = new Date(y, m - 1, 1);
+    const startDate = new Date(prev.getFullYear(), prev.getMonth(), cycleClosingDay(prev.getFullYear(), prev.getMonth(), D) + 1);
+    return { start: iso(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()), end };
+  }
+  function periodRangeLabel(y, m, D) {
+    const r = periodRange(y, m, D);
+    const sd = +r.start.slice(8, 10), sm = +r.start.slice(5, 7) - 1, sy = +r.start.slice(0, 4);
+    const ed = +r.end.slice(8, 10), em = +r.end.slice(5, 7) - 1, ey = +r.end.slice(0, 4);
+    if (sy !== ey) return sd + ' ' + MESES[sm] + ' ' + sy + ' – ' + ed + ' ' + MESES[em] + ' ' + ey;
+    if (sm === em) return sd + '–' + ed + ' ' + MESES[em];
+    return sd + ' ' + MESES[sm] + ' – ' + ed + ' ' + MESES[em];
+  }
+  function periodOfYm(ym, D) {
+    D = validCycleDay(D);
+    const y = +String(ym).slice(0, 4), m = (+String(ym).slice(5, 7)) - 1;
+    const r = periodRange(y, m, D);
+    return { key: ym, start: r.start, end: r.end, label: periodRangeLabel(y, m, D),
+      ciclo: !!D, diaInicio: D ? cycleStartDayForClose(D) : 1, diaFechamento: D || lastDayOfMonth(y, m) };
+  }
+  function periodOfDate(iso, D) { return periodOfYm(periodKeyOf(iso, D), D); }
+
   function fmtJPY(v) {
     if (v == null || isNaN(v)) return '—';
     return '¥ ' + Math.round(v).toLocaleString('pt-BR');
@@ -162,13 +222,13 @@ const SalroCalc = (() => {
       paid: !!it.paid
     }));
   }
-  function recibosSummary(data, refDate) {
-    const ym = ymOf(refDate);
+  function recibosSummary(data, refDate, D) {
     const todayIso = refDate.getFullYear() + '-' + pad2(refDate.getMonth() + 1) + '-' + pad2(refDate.getDate());
+    const ym = periodKeyOf(todayIso, D);
     const items = recItems(data);
     let monthTotal = 0, monthCount = 0;
     items.forEach((it) => {
-      if (it.type === 'recibo' && it.date.slice(0, 7) === ym) { monthTotal += it.amount; monthCount++; }
+      if (it.type === 'recibo' && periodKeyOf(it.date, D) === ym) { monthTotal += it.amount; monthCount++; }
     });
     const bills = items.filter((it) => it.type === 'conta' && !it.paid)
       .map((it) => {
@@ -177,7 +237,7 @@ const SalroCalc = (() => {
       })
       .sort((a, b) => String(a.due || '9999-99').localeCompare(String(b.due || '9999-99')));
     return {
-      ym, monthTotal, monthCount,
+      ym, periodo: periodOfYm(ym, D), monthTotal, monthCount,
       bills,
       billsCount: bills.length,
       billsTotal: bills.reduce((s, b) => s + b.amount, 0),
@@ -207,8 +267,19 @@ const SalroCalc = (() => {
          string 'AAAA-MM'); demo/fixtures antigos usam resumo.mes como objeto. */
       const mesB = [r.vendasMes, r.mes, r.month, r.mensal].find((b) => b && typeof b === 'object') || {};
       const totB = r.totais || r.total || r.geral || {};
+      const perRaw = (r.periodo && typeof r.periodo === 'object') ? r.periodo : null;
+      const periodo = perRaw ? {
+        inicio: typeof perRaw.inicio === 'string' ? perRaw.inicio : null,
+        fim: typeof perRaw.fim === 'string' ? perRaw.fim : null,
+        rotulo: typeof perRaw.rotulo === 'string' && perRaw.rotulo ? perRaw.rotulo : null,
+        ciclo: !!perRaw.ciclo,
+        diaInicio: validCycleDay(perRaw.diaInicio),
+        diaFechamento: validCycleDay(perRaw.diaFechamento)
+      } : null;
       return {
         hasResumo: true,
+        mesKey: typeof r.mes === 'string' ? r.mes : null,
+        periodo,
         mes: {
           qtd: pick(mesB, ['qtd', 'count', 'n', 'quantidade']),
           bruto: pick(mesB, ['bruto', 'gross']) / 100,
@@ -248,25 +319,25 @@ const SalroCalc = (() => {
      vencimento — dueDate, ou a data do lançamento quando não há
      vencimento), pagas ou não: conta que vence no mês é dinheiro
      que sai naquele mês. */
-  function recibosOut(data, ym) {
+  function recibosOut(data, ym, D) {
     const items = recItems(data);
     let recibos = 0, contas = 0, nRec = 0, nCon = 0;
     const contasList = [];
     items.forEach((it) => {
-      if (it.type === 'recibo' && it.date.slice(0, 7) === ym) { recibos += it.amount; nRec++; }
-      else if (it.type === 'conta' && (it.dueDate || it.date).slice(0, 7) === ym) {
+      if (it.type === 'recibo' && periodKeyOf(it.date, D) === ym) { recibos += it.amount; nRec++; }
+      else if (it.type === 'conta' && periodKeyOf(it.dueDate || it.date, D) === ym) {
         contas += it.amount; nCon++;
         contasList.push({ name: it.store || it.place || 'Conta', amount: it.amount, due: it.dueDate || null });
       }
     });
     return { recibos, contas, total: recibos + contas, nRec, nCon, contasList };
   }
-  function recibosFirstYm(data) {
+  function recibosFirstYm(data, D) {
     let first = null;
     recItems(data).forEach((it) => {
       if (it.type !== 'recibo' && it.type !== 'conta') return;
       const ref = it.type === 'conta' ? (it.dueDate || it.date) : it.date;
-      const m = (ref || '').slice(0, 7);
+      const m = periodKeyOf(ref, D);
       if (/^\d{4}-\d{2}$/.test(m) && (first === null || m < first)) first = m;
     });
     return first;
@@ -387,24 +458,24 @@ const SalroCalc = (() => {
   }
   /* Envio ao Brasil no mês: vem da lista de transferências (ação
      "remessas", a fonte exata, com o R$ de cada envio). */
-  function wiseRemessasMes(transfers, ym) {
+  function wiseRemessasMes(transfers, ym, D) {
     return wiseCompleted(transfers)
-      .filter((t) => t.date.slice(0, 7) === ym)
+      .filter((t) => periodKeyOf(t.date, D) === ym)
       .reduce((s, t) => s + t.jpy, 0);
   }
   /* Dinheiro adicionado no mês (extrato): o top-up bancado pelo
      Yucho sai da conta dele igual a um envio. */
-  function wiseAdicoesMes(activities, ym) {
+  function wiseAdicoesMes(activities, ym, D) {
     return wiseActivities(activities)
-      .filter((a) => a.kind === 'adicao' && a.jpy > 0 && a.date.slice(0, 7) === ym)
+      .filter((a) => a.kind === 'adicao' && a.jpy > 0 && periodKeyOf(a.date, D) === ym)
       .reduce((s, a) => s + a.jpy, 0);
   }
   /* O que abate da estimativa do Banco dele no mês: envios +
      adições. Gasto online NÃO abate de novo (sai do saldo Wise,
      não do Yucho); taxa idem (já está dentro do valor do envio). */
-  function wiseDebitoMes(transfers, activities, ym) {
-    const remessas = wiseRemessasMes(transfers, ym);
-    const adicoes = wiseAdicoesMes(activities, ym);
+  function wiseDebitoMes(transfers, activities, ym, D) {
+    const remessas = wiseRemessasMes(transfers, ym, D);
+    const adicoes = wiseAdicoesMes(activities, ym, D);
     return { remessas, adicoes, total: remessas + adicoes, hasActs: Array.isArray(activities) };
   }
 
@@ -418,9 +489,9 @@ const SalroCalc = (() => {
      filtra pelo mês ym. A lista volta da mais recente para a
      mais antiga, pronta para mostrar. Sem líquido (mês sem
      cálculo no app Salário), a estimativa é null — não inventa. */
-  function bancoEstimativa(liquidoPessoa, saquesPessoa, ym, wiseDebito) {
+  function bancoEstimativa(liquidoPessoa, saquesPessoa, ym, wiseDebito, D) {
     const list = (Array.isArray(saquesPessoa) ? saquesPessoa : [])
-      .filter((s) => s && typeof s.date === 'string' && s.date.slice(0, 7) === ym && isFinite(Number(s.amount)))
+      .filter((s) => s && typeof s.date === 'string' && periodKeyOf(s.date, D) === ym && isFinite(Number(s.amount)))
       .map((s) => ({ id: s.id, date: s.date, amount: Number(s.amount) }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     const totalSaques = list.reduce((s, x) => s + x.amount, 0);
@@ -463,7 +534,9 @@ const SalroCalc = (() => {
 
   function painelVida(opts) {
     const now = (opts && opts.now) || new Date();
-    const ym = ymOf(now);
+    const D = validCycleDay(opts && opts.cycleCloseDay);
+    const todayIso = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const ym = periodKeyOf(todayIso, D);
     const year = ym.slice(0, 4);
     const salInner = (opts && opts.salInner) || null;
     const recData = (opts && opts.recData) || null;
@@ -473,16 +546,17 @@ const SalroCalc = (() => {
     const anuais = anuaisSummary(opts && opts.anuais);
 
     /* ---------- Bloco ¥ ---------- */
-    const firstRecYm = recData ? recibosFirstYm(recData) : null;
+    const firstRecYm = recData ? recibosFirstYm(recData, D) : null;
     const monthOf = (m) => {
       const sal = salInner ? msjMonthYm(salInner, m) : null;
       const net = sal && sal.anySnap ? sal.totalNet : null;
       const gross = sal && sal.anySnap ? sal.totalGross : null;
-      const out = (recData && firstRecYm && m >= firstRecYm) ? recibosOut(recData, m) : null;
+      const out = (recData && firstRecYm && m >= firstRecYm) ? recibosOut(recData, m, D) : null;
       const saiu = out ? out.total : null;
       const sobra = net != null && saiu != null ? net - saiu : null;
       return {
-        ym: m, label: ymLabel(m), gross, net,
+        ym: m, label: ymLabel(m), periodo: periodOfYm(m, D),
+        periodoLabel: periodOfYm(m, D).label, gross, net,
         deductions: gross != null && net != null ? gross - net : null,
         partial: !!(sal && sal.anySnap && !sal.complete),
         out, saiu, sobra,
@@ -580,7 +654,7 @@ const SalroCalc = (() => {
     const brl = {
       hasIr: !!irData, hasVen: !!venData, invest, meta,
       vendas: ven ? {
-        hasResumo: !!ven.hasResumo,
+        hasResumo: !!ven.hasResumo, periodo: ven.periodo || null, mesKey: ven.mesKey || null,
         mes: ven.mes || null, totais: ven.totais || null,
         taxasMes: ven.mes ? ven.mes.bruto - ven.mes.liquido : null,
         qtdTotal: ven.totais ? ven.totais.qtd : (ven.qtdTotal || 0),
@@ -588,7 +662,7 @@ const SalroCalc = (() => {
         empty: !((ven.totais && ven.totais.qtd) || (ven.mes && ven.mes.qtd) || ven.qtdTotal)
       } : null
     };
-    return { ym, year, yen, brl };
+    return { ym, year, periodo: periodOfYm(ym, D), cycleCloseDay: D, yen, brl };
   }
 
   /* ---- Comprovantes do Brasil (R$): leitura e casamento ----
@@ -682,12 +756,14 @@ const SalroCalc = (() => {
     const now = o.now || new Date();
     const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     const sheets = [];
-    const salRows = [['Mês', 'Funcionário', 'Bruto (¥)', 'Líquido (¥)']];
+    const D = validCycleDay(o.cycleCloseDay);
+    const nowIso = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const salRows = [['Período', 'Funcionário', 'Bruto (¥)', 'Líquido (¥)']];
     if (o.salInner) {
       for (let i = 11; i >= 0; i--) {
-        const ym = ymShift(ymOf(now), -i);
+        const ym = ymShift(periodKeyOf(nowIso, D), -i);
         msjMonthYm(o.salInner, ym).employees.forEach((e) => {
-          if (e.hasSnap) salRows.push([ymLabel(ym), e.name, e.gross, e.net]);
+          if (e.hasSnap) salRows.push([ymLabel(ym) + ' · ' + periodOfYm(ym, D).label + ' (recorte do app Salário)', e.name, e.gross, e.net]);
         });
       }
     }
@@ -716,7 +792,7 @@ const SalroCalc = (() => {
     const venRows = [['Período', 'Vendas', 'Bruto (R$)', 'Líquido da plataforma (R$)', 'Lucro (R$)']];
     const vs = o.venData ? vendasSummary(o.venData) : null;
     if (vs && vs.hasResumo) {
-      venRows.push(['Mês', vs.mes.qtd, round2(vs.mes.bruto), round2(vs.mes.liquido), round2(vs.mes.lucro)]);
+      venRows.push([(vs.periodo && vs.periodo.rotulo ? 'Período ' + vs.periodo.rotulo + ' (recorte do app Vendas)' : 'Mês (recorte do app Vendas)'), vs.mes.qtd, round2(vs.mes.bruto), round2(vs.mes.liquido), round2(vs.mes.lucro)]);
       venRows.push(['Total', vs.totais.qtd, round2(vs.totais.bruto), '', round2(vs.totais.lucro)]);
     }
     sheets.push({ name: 'Vendas R$', rows: venRows });
@@ -803,6 +879,10 @@ const SalroCalc = (() => {
      pra os aparelhos convergirem sem depender de quem puxou
      primeiro. Item antigo sem carimbo vale 0 (semente idêntica nos
      dois lados junta sem conflito). */
+  /* EMAGRECIMENTO PREPARADO (2026-12-18, nada removido): quando o
+     Recibos Futuro publicar, 'anuais' e o registro de contas/checklist
+     de contas saem da Central (viram leitura do Recibos) — ver
+     EMAGRECIMENTO.md na cópia adiantada. Remover antes = duas verdades. */
   const OWN_COLS = ['checklist', 'remessas', 'comprovantes', 'anuais', 'saques'];
   function ownStamp(it) {
     const n = Number(it && (it.updatedAt != null ? it.updatedAt : it.createdAt));
@@ -900,7 +980,47 @@ const SalroCalc = (() => {
     ].join('\n');
   }
 
-  return { ymOf, ymShift, ymLabel, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx, OWN_COLS, mergeOwnData };
+
+  /* ---- Medidor de nível de riqueza (spec central-medidor-nivel) ----
+     A Central EXIBE; quem decide o nível é o placar mensal (leitura
+     humana: nível + evidência + próximo portão + data). Nenhum valor
+     pessoal mora no código: patrimônio vem da leitura do Meu IR que
+     a Central já faz; sem leitura, meta volta null (nunca 0% falso).
+     Definições curtas em português simples — texto aguardando a
+     aprovação dele no build (spec §8.1). */
+  const NIVEIS_LIBERDADE = [
+    { id: 'vitima', nome: 'Vítima', def: 'O dinheiro manda: falta no fim do mês e cada imprevisto vira dívida. O passo seguinte é parar de sangrar — saber quanto entra e quanto sai.' },
+    { id: 'sobrevivente', nome: 'Sobrevivente', def: 'As contas fecham no zero a zero, sem sobra. O passo seguinte é fazer sobrar um pouco todo mês, mesmo que seja pouco.' },
+    { id: 'trabalhador', nome: 'Trabalhador', def: 'Sobra dinheiro do trabalho e ele é guardado/investido todo mês. A renda ainda depende 100% do emprego. O passo seguinte é criar uma renda que não dependa só das suas horas.' },
+    { id: 'jogador', nome: 'Jogador', def: 'Começou a jogar o jogo do dinheiro: uma segunda fonte de renda existe e vende de verdade, repetidas vezes. O passo seguinte é essa renda crescer até cobrir parte das contas.' },
+    { id: 'construtor', nome: 'Construtor', def: 'A renda construída já paga uma parte real da vida e o patrimônio cresce todo mês. O passo seguinte é ela cobrir o custo de vida inteiro.' },
+    { id: 'arquiteto', nome: 'Arquiteto', def: 'O patrimônio e as rendas construídas cobrem o custo de vida: trabalhar vira escolha, não obrigação. O passo seguinte é proteger e organizar isso para durar.' },
+    { id: 'soberano', nome: 'Soberano', def: 'Liberdade com folga: o dinheiro trabalha, as decisões são suas e o tempo é seu. O passo seguinte é usar essa liberdade para algo maior que você.' },
+    { id: 'visionario', nome: 'Visionário', def: 'A liberdade vira legado: o que foi construído ajuda outras pessoas e continua depois de você.' }
+  ];
+  function nivelMedidor(opts) {
+    const o = opts || {};
+    const placar = o.placar && typeof o.placar === 'object' ? o.placar : null;
+    const idx = placar ? NIVEIS_LIBERDADE.findIndex((n) => n.id === placar.nivelAtual) : -1;
+    const transIdx = placar && placar.emTransicaoPara
+      ? NIVEIS_LIBERDADE.findIndex((n) => n.id === placar.emTransicaoPara) : -1;
+    const goal = Number(o.metaValor) > 0 ? Number(o.metaValor) : 2000000;
+    const invested = o.patrimonio == null || !isFinite(Number(o.patrimonio)) ? null : Number(o.patrimonio);
+    return {
+      niveis: NIVEIS_LIBERDADE.map((n, i) => Object.assign({}, n, {
+        estado: idx < 0 ? 'futuro' : i < idx ? 'vencido' : i === idx ? 'atual' : 'futuro'
+      })),
+      atual: idx >= 0 ? NIVEIS_LIBERDADE[idx] : null,
+      transicaoPara: transIdx > idx ? NIVEIS_LIBERDADE[transIdx] : null,
+      evidencia: placar && placar.evidencia ? String(placar.evidencia) : null,
+      proximoPortao: placar && placar.proximoPortao ? String(placar.proximoPortao) : null,
+      placarData: placar && placar.placarData ? String(placar.placarData) : null,
+      meta: invested == null ? null : { goal, invested, pct: (invested / goal) * 100 },
+      patrimonioLidoEm: o.patrimonioLidoEm || null
+    };
+  }
+
+  return { NIVEIS_LIBERDADE, nivelMedidor, ymOf, ymShift, ymLabel, validCycleDay, cycleStartDayForClose, cycleCloseDayForStart, cycleClosingDay, periodKeyOf, periodRange, periodRangeLabel, periodOfYm, periodOfDate, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx, OWN_COLS, mergeOwnData };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SalroCalc;
@@ -922,7 +1042,9 @@ if (typeof document !== 'undefined') (() => {
     anuais: 'central-anuais', seedsAplicadas: 'central-seeds-aplicadas',
     tombstones: 'central-tombstones', ownPending: 'central-ponte-pendente',
     lock: 'central-lock', lockPrompted: 'central-lock-prompted',
-    lastSyncOk: 'central-last-sync-ok'
+    lastSyncOk: 'central-last-sync-ok',
+    decisaoAdiada: 'central-decisao-adiada', diarioSnapshot: 'central-diario-snapshot',
+    cycleStartDay: 'central-cycleStartDay', cycleCloseDay: 'central-cycleCloseDay'
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -931,6 +1053,26 @@ if (typeof document !== 'undefined') (() => {
     setRaw(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
   const isDemo = () => store.getRaw(LS.demo, '') === '1';
+  /* Ciclo do mês (v3.2.1): salvo só neste aparelho, fora da ponte
+     própria/backup — sincronização e chaves intactas. Sem dias
+     salvos, vale o mês do calendário, como sempre. */
+  const cycleCloseDay = () => SalroCalc.validCycleDay(parseInt(store.getRaw(LS.cycleCloseDay, ''), 10));
+  const cycleStartDay = () => { const D = cycleCloseDay(); return D ? SalroCalc.cycleStartDayForClose(D) : null; };
+  const periodoAtual = () => {
+    const d = new Date();
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return SalroCalc.periodOfDate(iso, cycleCloseDay());
+  };
+  const periodoTexto = () => {
+    const D = cycleCloseDay(), per = periodoAtual();
+    return D ? 'período ' + per.label + ' (começa dia ' + cycleStartDay() + ', fecha dia ' + D + ')'
+             : 'mês do calendário (' + per.label + ')';
+  };
+  /* Rótulo do resumo pronto do Vendas: o período que ELE mandou;
+     sem período no resumo, diz honestamente que o recorte é dele. */
+  const vendasPeriodoTexto = (s) => (s && s.periodo && s.periodo.rotulo)
+    ? 'período ' + s.periodo.rotulo + ' (recorte do app Vendas)'
+    : 'mês no recorte do app Vendas';
   const CONN_KEYS = {
     sal: { url: LS.salUrl, key: LS.salKey },
     ir: { url: LS.irUrl, key: LS.irKey },
@@ -955,7 +1097,7 @@ if (typeof document !== 'undefined') (() => {
      as seeds aplicadas — ganham a própria ponte (Apps Script/Drive,
      mesmo padrão dos outros apps): envelope completo
      {app, version, exportedAt, data}, GET ?key&action=read,
-     POST ?key&action=write. Sem link+chave em ⚙️ Conexões, nada
+     POST ?key&action=write. Sem link+chave em ☰ Mais → ⚙️ Conexões, nada
      muda: os registros ficam só neste aparelho, como sempre.
      Com a ponte: mudou → envia sozinho (espera ~4s juntando
      mudanças; ao sair do app tenta na hora); abriu/voltou → puxa e
@@ -1488,7 +1630,10 @@ if (typeof document !== 'undefined') (() => {
         { id: 'o3', assetId: 'd3', side: 'compra', date: SalroCalc.ymShift(ym, -3) + '-15', qty: 50, price: 130, fees: 0 },
         { id: 'o4', assetId: 'd4', side: 'compra', date: SalroCalc.ymShift(ym, -1) + '-20', qty: 1, price: 9000, fees: 0 }
       ],
-      quotes: {}, histProventos: hp
+      quotes: {}, histProventos: hp,
+      placarLiberdade: { nivelAtual: 'trabalhador', emTransicaoPara: 'jogador',
+        evidencia: 'Exemplo de demonstração: sobra todo mês e investe.', proximoPortao: 'Exemplo: primeira venda real a um estranho.',
+        placarData: ym }
     };
     const isoDay = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const DAY = 86400000;
@@ -1534,6 +1679,8 @@ if (typeof document !== 'undefined') (() => {
          3 × R$ 47 na Kiwify: taxa 672/venda → líquido 4028,
          reserva 20% = 806, lucro 3222 por venda. */
       resumo: {
+        periodo: (() => { const per = SalroCalc.periodOfYm(ym, null);
+          return { inicio: per.start, fim: per.end, rotulo: per.label, ciclo: false, diaInicio: 1, diaFechamento: per.diaFechamento }; })(),
         mes: { qtd: 3, bruto: 14100, liquido: 12084, reserva: 2418, lucro: 9666 },
         totais: { qtd: 3, bruto: 14100, lucro: 9666 }
       }
@@ -1563,13 +1710,13 @@ if (typeof document !== 'undefined') (() => {
     if (node) node.classList.remove('mneg', 'mpos');
     if (!state || state.status === 'none') {
       val.textContent = '—'; setHubText(node, 'sem ponte');
-      sub.textContent = 'Configure a ponte em ⚙️ Conexões para ver o resumo do mês.';
+      sub.textContent = 'Configure a ponte em ☰ Mais → ⚙️ Conexões para ver o resumo do mês.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'ponte não configurada';
       return;
     }
     if (state.status === 'error') {
       val.textContent = '—'; setHubText(node, 'erro');
-      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
+      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ☰ Mais → ⚙️ Conexões.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'erro de leitura';
       return;
     }
@@ -1581,7 +1728,7 @@ if (typeof document !== 'undefined') (() => {
       kpi.textContent = '—'; kpiSub.textContent = 'sem backup na nuvem';
       return;
     }
-    const m = SalroCalc.msjMonth(resp.data.data, new Date());
+    const m = SalroCalc.msjMonthYm(resp.data.data, periodoAtual().key);
     const parts = m.employees.map((e) => e.hasSnap
       ? e.name + ' ' + SalroCalc.fmtJPY(e.net)
       : e.name + ': ' + e.days + ' dia(s) lançado(s), sem cálculo no app');
@@ -1589,7 +1736,8 @@ if (typeof document !== 'undefined') (() => {
       val.textContent = SalroCalc.fmtJPY(m.totalNet) + ' líq.';
       setHubText(node, SalroCalc.fmtJPY(m.totalNet));
       kpi.textContent = SalroCalc.fmtJPY(m.totalNet);
-      kpiSub.textContent = (m.complete ? 'líquido do casal no mês' : 'líquido parcial — falta cálculo de alguém') +
+      kpiSub.textContent = (m.complete ? 'líquido do casal' : 'líquido parcial — falta cálculo de alguém') +
+        ' · ' + periodoTexto() + ' · cálculo fechado no app Salário (recorte dele)' +
         ' · bruto ' + SalroCalc.fmtJPY(m.totalGross);
     } else {
       val.textContent = m.totalDays + ' dias lançados';
@@ -1608,16 +1756,16 @@ if (typeof document !== 'undefined') (() => {
     if (!state || state.status === 'none') {
       val.textContent = '—'; setHubText(node, 'sem ponte');
       setMoney(val, null); setMoney(node, null);
-      sub.textContent = 'Configure a ponte em ⚙️ Conexões para ver a carteira.';
+      sub.textContent = 'Configure a ponte em ☰ Mais → ⚙️ Conexões para ver a carteira.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'ponte não configurada';
-      chartP.innerHTML = '<p class="chart-empty">Configure a ponte do IR em ⚙️ Conexões.</p>';
-      chartA.innerHTML = '<p class="chart-empty">Configure a ponte do IR em ⚙️ Conexões.</p>';
+      chartP.innerHTML = '<p class="chart-empty">Configure a ponte do IR em ☰ Mais → ⚙️ Conexões.</p>';
+      chartA.innerHTML = '<p class="chart-empty">Configure a ponte do IR em ☰ Mais → ⚙️ Conexões.</p>';
       return;
     }
     if (state.status === 'error') {
       val.textContent = '—'; setHubText(node, 'erro');
       setMoney(val, null); setMoney(node, null);
-      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
+      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ☰ Mais → ⚙️ Conexões.';
       sync.textContent = ''; kpi.textContent = '—'; kpiSub.textContent = 'erro de leitura';
       chartP.innerHTML = '<p class="chart-empty">Erro ao ler a nuvem do IR.</p>';
       chartA.innerHTML = '<p class="chart-empty">Erro ao ler a nuvem do IR.</p>';
@@ -1644,7 +1792,8 @@ if (typeof document !== 'undefined') (() => {
     sub.textContent = 'carteira a custo · ' + s.nAssets + ' ativos' +
       (s.market != null ? ' · a mercado ≈ ' + SalroCalc.fmtBRL(s.market) : '');
     kpi.textContent = SalroCalc.fmtBRL(s.total12);
-    kpiSub.textContent = 'média de ' + SalroCalc.fmtBRL(s.total12 / 12) + '/mês · desde 2021: ' + SalroCalc.fmtBRL(s.allTime);
+    kpiSub.textContent = 'média de ' + SalroCalc.fmtBRL(s.total12 / 12) + '/mês · desde 2021: ' + SalroCalc.fmtBRL(s.allTime) +
+      ' · meses como o Meu IR registrou (recorte dele)';
 
     // barras de proventos
     if (s.series.length) {
@@ -1722,7 +1871,7 @@ if (typeof document !== 'undefined') (() => {
     if (!state || state.status === 'none') {
       reset();
       val.textContent = '—'; setHubText(node, 'sem ponte');
-      sub.textContent = 'Configure a ponte do Recibos em ⚙️ Conexões para ver o gasto do mês e as contas a pagar.';
+      sub.textContent = 'Configure a ponte do Recibos em ☰ Mais → ⚙️ Conexões para ver o gasto do mês e as contas a pagar.';
       sync.textContent = ''; kGasto.textContent = '—'; kGastoSub.textContent = 'ponte não configurada';
       kContas.textContent = '—'; kContasSub.textContent = 'ponte não configurada';
       return;
@@ -1730,7 +1879,7 @@ if (typeof document !== 'undefined') (() => {
     if (state.status === 'error') {
       reset();
       val.textContent = '—'; setHubText(node, 'erro');
-      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
+      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ☰ Mais → ⚙️ Conexões.';
       sync.textContent = ''; kGasto.textContent = '—'; kGastoSub.textContent = 'erro de leitura';
       kContas.textContent = '—'; kContasSub.textContent = 'erro de leitura';
       return;
@@ -1745,7 +1894,7 @@ if (typeof document !== 'undefined') (() => {
       kContas.textContent = '—'; kContasSub.textContent = 'sem backup na nuvem';
       return;
     }
-    const s = SalroCalc.recibosSummary(resp.data, new Date());
+    const s = SalroCalc.recibosSummary(resp.data, new Date(), cycleCloseDay());
     /* Total do mês do Recibos = gastos + despesas: a MESMA soma que o
        Painel da Vida já computa (recibosOut) — recibos do mês (pela
        data do recibo) + contas do mês (pelo vencimento, pagas ou
@@ -1754,7 +1903,7 @@ if (typeof document !== 'undefined') (() => {
        valor grande da folha continua sendo o gasto (recibos), com o
        desdobramento logo abaixo. Mês sem nenhum item: total 0, como
        antes (¥ 0), e o desdobramento fica vazio. */
-    const out = SalroCalc.recibosOut(resp.data, s.ym);
+    const out = SalroCalc.recibosOut(resp.data, s.ym, cycleCloseDay());
     const soonDays = s.nextDue && s.nextDue.due ? daysUntil(s.nextDue.due) : null;
     setNodeAlert('sheet-recibos', s.overdueCount > 0 || (soonDays !== null && soonDays <= 3),
       'hubBadgeRecibos', 'hubBadgeRecibosText', s.overdueCount);
@@ -1770,12 +1919,12 @@ if (typeof document !== 'undefined') (() => {
         ? '<div class="bill-row"><span class="bill-name">Gastos</span><span class="bill-meta' + mCls(out.recibos, 'out') + '">' + SalroCalc.fmtJPY(out.recibos) + '</span></div>' : '') +
       (out.nCon > 0
         ? '<div class="bill-row"><span class="bill-name">Despesas</span><span class="bill-meta' + mCls(out.contas, 'out') + '">' + SalroCalc.fmtJPY(out.contas) + '</span></div>' : '') +
-      '<div class="bill-row total"><span class="bill-name">= Total do mês</span><span class="bill-meta' + mCls(out.total, 'out') + '">' + SalroCalc.fmtJPY(out.total) + '</span></div>';
-    sub.textContent = 'gasto do mês · ' + s.monthCount + (s.monthCount === 1 ? ' recibo' : ' recibos') +
+      '<div class="bill-row total"><span class="bill-name">= Total · ' + s.periodo.label + '</span><span class="bill-meta' + mCls(out.total, 'out') + '">' + SalroCalc.fmtJPY(out.total) + '</span></div>';
+    sub.textContent = 'gasto · ' + periodoTexto() + ' · ' + s.monthCount + (s.monthCount === 1 ? ' recibo' : ' recibos') +
       ' · ' + s.billsCount + (s.billsCount === 1 ? ' conta a pagar' : ' contas a pagar');
     kGasto.textContent = SalroCalc.fmtJPY(s.monthTotal);
     setMoney(kGasto, s.monthTotal, 'out');
-    kGastoSub.textContent = s.monthCount + (s.monthCount === 1 ? ' recibo no mês' : ' recibos no mês');
+    kGastoSub.textContent = s.monthCount + (s.monthCount === 1 ? ' recibo' : ' recibos') + ' · ' + periodoTexto();
     kContas.textContent = s.billsCount === 0 ? 'nenhuma 🎉' : String(s.billsCount);
     kContas.classList.toggle('danger', s.overdueCount > 0);
     kContasSub.innerHTML = s.billsCount === 0
@@ -1813,14 +1962,14 @@ if (typeof document !== 'undefined') (() => {
     if (!state || state.status === 'none') {
       setMuted(true);
       val.textContent = '—'; setHubText(node, 'sem ponte');
-      sub.textContent = 'Configure a ponte do Vendas em ⚙️ Conexões para ver as vendas do mês.';
+      sub.textContent = 'Configure a ponte do Vendas em ☰ Mais → ⚙️ Conexões para ver as vendas do mês.';
       sync.textContent = ''; blank('ponte não configurada');
       return;
     }
     if (state.status === 'error') {
       setMuted(true);
       val.textContent = '—'; setHubText(node, 'erro');
-      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ⚙️ Conexões.';
+      sub.textContent = 'Não foi possível ler a nuvem — confira o link e a chave em ☰ Mais → ⚙️ Conexões.';
       sync.textContent = ''; blank('erro de leitura');
       return;
     }
@@ -1843,13 +1992,13 @@ if (typeof document !== 'undefined') (() => {
       setMoney(kLuc, s.mes.lucro, 'total');
       setMoney(kTot, s.totais.lucro, 'total');
       setMoney(kMes, s.mes.bruto, 'in');
-      sub.textContent = 'vendas do mês · ' + s.mes.qtd + (s.mes.qtd === 1 ? ' venda' : ' vendas') +
+      sub.textContent = 'vendas · ' + vendasPeriodoTexto(s) + ' · ' + s.mes.qtd + (s.mes.qtd === 1 ? ' venda' : ' vendas') +
         ' · lucro ' + SalroCalc.fmtBRL(s.mes.lucro);
       kMes.textContent = SalroCalc.fmtBRL(s.mes.bruto);
-      kMesSub.textContent = s.mes.qtd + (s.mes.qtd === 1 ? ' venda no mês' : ' vendas no mês') +
+      kMesSub.textContent = s.mes.qtd + (s.mes.qtd === 1 ? ' venda' : ' vendas') + ' · ' + vendasPeriodoTexto(s) +
         ' · líquido da plataforma ' + SalroCalc.fmtBRL(s.mes.liquido);
       kLuc.textContent = SalroCalc.fmtBRL(s.mes.lucro);
-      kLucSub.textContent = 'reserva de imposto ' + SalroCalc.fmtBRL(s.mes.reserva) +
+      kLucSub.textContent = vendasPeriodoTexto(s) + ' · reserva de imposto ' + SalroCalc.fmtBRL(s.mes.reserva) +
         ' · líquido ' + SalroCalc.fmtBRL(s.mes.liquido);
       kTot.textContent = SalroCalc.fmtBRL(s.totais.lucro);
       kTotSub.textContent = s.totais.qtd + (s.totais.qtd === 1 ? ' venda' : ' vendas') +
@@ -2230,6 +2379,311 @@ if (typeof document !== 'undefined') (() => {
     renderAnuaisAlert();
   }
 
+
+  /* % de uma parte no todo (regra dele, 2026-12-14): sem todo
+     válido, nenhum % é inventado — volta vazio. */
+  function pctDe(parte, todo) {
+    if (parte == null || todo == null || !isFinite(Number(parte)) || !isFinite(Number(todo)) || Number(todo) === 0) return '';
+    return ' · ' + SalroCalc.fmtPctPlain((Number(parte) / Number(todo)) * 100);
+  }
+
+  /* ---------- Redistribuição 2026-12-20: abas Hoje/Vida/Apps/Mais ----------
+     Só redistribui o que a Central já lê — nenhum cálculo novo de
+     dinheiro, nenhum registro novo: progresso, pontos Japão/Brasil,
+     janelinhas, calendário, cartões ¥/R$ e janelinhas dos apps
+     nascem dos mesmos resumos das folhas (painelVida, recibosSummary,
+     checklist, anuais, remessas). Sem leitura: estado vazio honesto,
+     nunca número inventado. ¥ e R$ nunca somados. */
+  /* ---------- Caixa de decisões + diário (estudo 9 sites, 2026-12-20) ----------
+     Decisão: 1 pergunta curta + 2 botões grandes (polegar). A Central
+     é consolidação SÓ: nunca marca conta como paga nem registra nada
+     do Recibos — o botão principal roteia pro dono do registro e
+     "Agora não" esconde só esta caixa por hoje (alerta continua nas
+     janelinhas/calendário; amanhã a pergunta volta se ainda valer).
+     Diário: linhas do que as fontes registraram hoje (¥ e R$ em
+     linhas separadas, nunca somados, com %) + comparação com o
+     resumo guardado da leitura de outro dia (foto do resumo neste
+     aparelho, não é registro financeiro novo; demo nunca grava). */
+  const isoHoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  let decisaoMostradaId = null;
+  function decisaoAtual(ctx) {
+    const C = SalroCalc, m = ctx.m;
+    const pctConta = (valor) => m.net ? pctDe(valor, m.net) + ' do líquido do período (' + m.periodoLabel + ')'
+      : (m.saiu ? pctDe(valor, m.saiu) + ' do que saiu no período (' + m.periodoLabel + ')' : '');
+    const vencida = ctx.bills.find((b) => b.overdue);
+    if (vencida) return {
+      id: 'conta-vencida:' + (vencida.store || '') + ':' + vencida.due + ':' + vencida.amount,
+      pergunta: '🧾 ' + escHtml(vencida.store || 'Uma conta') + ' venceu em ' + fmtDateShort(vencida.due) + '. Já resolveu no Recibos?',
+      detalhe: '<span class="mneg">' + C.fmtJPY(vencida.amount) + '</span>' + pctConta(vencida.amount) + ' · a Central só mostra — quem marca como paga é o app Recibos.',
+      primaria: 'Ver no Recibos', acao: () => openSheet('sheet-recibos')
+    };
+    const checkUrgente = ctx.checks.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)))
+      .find((i) => { const d = daysUntil(i.due); return d !== null && d <= 3; });
+    if (checkUrgente) return {
+      id: 'checklist:' + checkUrgente.text + ':' + checkUrgente.due,
+      pergunta: '✅ ' + escHtml(checkUrgente.text) + ' — vence ' + fmtDateShort(checkUrgente.due) + '. Quer abrir o checklist?',
+      detalhe: 'Item do checklist da Central, vencendo já.',
+      primaria: 'Abrir checklist', acao: () => openSheet('sheet-checklist')
+    };
+    const contaPerto = ctx.bills.find((b) => { const d = b.due ? daysUntil(b.due) : null; return d !== null && d >= 0 && d <= 3; });
+    if (contaPerto) return {
+      id: 'conta-perto:' + (contaPerto.store || '') + ':' + contaPerto.due + ':' + contaPerto.amount,
+      pergunta: '🧾 ' + escHtml(contaPerto.store || 'Uma conta') + ' vence em ' + fmtDateShort(contaPerto.due) + '. Já está separada no Recibos?',
+      detalhe: '<span class="mneg">' + C.fmtJPY(contaPerto.amount) + '</span>' + pctConta(contaPerto.amount) + ' · a Central só mostra — quem registra é o app Recibos.',
+      primaria: 'Ver no Recibos', acao: () => openSheet('sheet-recibos')
+    };
+    const fontes = [['Salário', ctx.salSt], ['Recibos', ctx.recSt], ['Meu IR', ctx.irSt], ['Vendas', ctx.venSt]];
+    const comErro = fontes.find((f) => f[1].kind === 'error');
+    if (comErro) return {
+      id: 'fonte-erro:' + comErro[0],
+      pergunta: '⚠ Não consegui ler o ' + comErro[0] + '. Quer conferir a ponte?',
+      detalhe: 'Sem essa leitura, o resumo fica incompleto — nenhum número é inventado no lugar.',
+      primaria: 'Abrir Conexões', acao: () => openSheet('sheet-conexoes')
+    };
+    if (!fontes.some((f) => f[1].kind === 'ok')) return {
+      id: 'sem-leitura',
+      pergunta: '✦ Nenhum app foi lido ainda. Quer ligar as pontes pra Central juntar tudo?',
+      detalhe: 'Com as pontes ligadas, Hoje responde se a vida está progredindo — ¥ e R$ separados.',
+      primaria: 'Abrir Conexões', acao: () => openSheet('sheet-conexoes')
+    };
+    const mesAtual = new Date().getMonth() + 1;
+    const anualMes = loadAnuais().find((it) => it.dueMonth === mesAtual);
+    if (anualMes) return {
+      id: 'anual-mes:' + anualMes.id + ':' + isoHoje().slice(0, 7),
+      pergunta: '🗓 ' + escHtml(anualMes.name) + ' cobra neste mês (estimativa). Quer ver a provisão?',
+      detalhe: 'Valor estimado de planejamento — pode mudar quando a cobrança oficial chegar.',
+      primaria: 'Ver anuais', acao: () => openSheetAnchor('sheet-vida:anuaisCard')
+    };
+    return null;
+  }
+  function renderDecisao(ctx) {
+    const card = $('decisaoCard'), corpo = $('decisaoCorpo');
+    if (!card || !corpo) return;
+    const dec = decisaoAtual(ctx);
+    const adiada = store.get(LS.decisaoAdiada, null);
+    if (!dec || (adiada && adiada.id === dec.id && adiada.dia === isoHoje())) {
+      card.hidden = true; decisaoMostradaId = null; return;
+    }
+    if (decisaoMostradaId === dec.id && !card.hidden) return; /* mesma pergunta: sem piscar */
+    decisaoMostradaId = dec.id;
+    card.hidden = false;
+    card.classList.remove('saindo');
+    corpo.innerHTML = '<p class="decisao-pergunta">' + dec.pergunta + '</p>' +
+      '<p class="decisao-detalhe">' + dec.detalhe + '</p>' +
+      '<div class="decisao-acoes">' +
+      '<button type="button" class="decisao-btn primaria" id="decisaoPrimaria">' + dec.primaria + '</button>' +
+      '<button type="button" class="decisao-btn" id="decisaoAgoraNao">Agora não</button></div>' +
+      '<p class="fineprint">“Agora não” esconde só esta caixa por hoje — o alerta continua nas janelinhas e no calendário.</p>';
+    $('decisaoPrimaria').addEventListener('click', dec.acao);
+    $('decisaoAgoraNao').addEventListener('click', () => {
+      store.set(LS.decisaoAdiada, { id: dec.id, dia: isoHoje() });
+      const reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      card.classList.add('saindo');
+      setTimeout(() => { card.hidden = true; card.classList.remove('saindo'); decisaoMostradaId = null; }, reduz ? 0 : 220);
+    });
+  }
+  function renderDiario(ctx) {
+    const corpo = $('diarioCorpo');
+    if (!corpo) return;
+    const C = SalroCalc, hoje = isoHoje(), linhas = [];
+    const algumaFonte = [ctx.salSt, ctx.recSt, ctx.irSt, ctx.venSt].some((st) => st.kind === 'ok');
+    if (ctx.recData) {
+      const deHoje = ctx.recData.items.filter((it) => it && it.type === 'recibo' && it.date === hoje);
+      const total = deHoje.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      linhas.push(deHoje.length
+        ? '<div class="diario-linha">🧾 Hoje no Recibos: ' + deHoje.length + (deHoje.length === 1 ? ' lançamento' : ' lançamentos') +
+          ' · <span class="mneg">' + C.fmtJPY(total) + '</span>' +
+          (ctx.recSum ? pctDe(total, ctx.recSum.monthTotal) + ' do gasto do período (' + ctx.recSum.periodo.label + ')' : '') + '.</div>'
+        : '<div class="diario-linha">🧾 Hoje no Recibos: nenhum lançamento novo lido.</div>');
+    }
+    const venRaw = ctx.venData && Array.isArray(ctx.venData.vendas) ? ctx.venData
+      : (ctx.venData && ctx.venData.data && Array.isArray(ctx.venData.data.vendas) ? ctx.venData.data : null);
+    if (venRaw) {
+      const deHoje = venRaw.vendas.filter((v) => v && v.date === hoje);
+      const bruto = deHoje.reduce((s, v) => s + (Number(v.gross) || 0), 0);
+      const vs = C.vendasSummary(ctx.venData);
+      linhas.push(deHoje.length
+        ? '<div class="diario-linha">💰 Hoje em Vendas: ' + deHoje.length + (deHoje.length === 1 ? ' venda' : ' vendas') +
+          ' · bruto ' + C.fmtBRL(bruto) +
+          (vs && vs.mes ? pctDe(bruto, vs.mes.bruto) + ' do bruto · ' + vendasPeriodoTexto(vs) : '') + '.</div>'
+        : '<div class="diario-linha">💰 Hoje em Vendas: nenhuma venda nova lida.</div>');
+    }
+    /* comparação com a leitura de outro dia (demo nunca grava) */
+    if (!isDemo() && algumaFonte) {
+      const atual = { dia: hoje, ym: ctx.m.ym, sobra: ctx.m.sobra,
+        metaPct: ctx.med.meta ? ctx.med.meta.pct : null,
+        gasto: ctx.recSum ? ctx.recSum.monthTotal : null };
+      const guardado = store.get(LS.diarioSnapshot, null);
+      let anterior = null;
+      if (guardado && guardado.dia && guardado.dia < hoje) anterior = guardado.atual || null;
+      else if (guardado && guardado.dia === hoje) anterior = guardado.anterior || null;
+      store.set(LS.diarioSnapshot, { dia: hoje, atual, anterior });
+      if (anterior && anterior.dia) {
+        if (anterior.ym === atual.ym && anterior.sobra != null && atual.sobra != null && atual.sobra !== anterior.sobra) {
+          const diff = atual.sobra - anterior.sobra;
+          linhas.push('<div class="diario-linha">🇯🇵 Sobra em ¥ desde ' + fmtDateShort(anterior.dia) + ': era ' +
+            C.fmtJPY(anterior.sobra) + ', agora ' + C.fmtJPY(atual.sobra) +
+            ' (<span class="' + C.moneyClass(diff, 'total') + '">' + (diff > 0 ? '+' : '−') + C.fmtJPY(Math.abs(diff)) + '</span>' +
+            (ctx.m.net ? pctDe(Math.abs(diff), ctx.m.net) + ' do líquido' : '') + ').</div>');
+        } else if (anterior.ym === atual.ym && anterior.gasto != null && atual.gasto != null && atual.gasto !== anterior.gasto) {
+          linhas.push('<div class="diario-linha">🧾 Gasto do período (' + ctx.m.periodoLabel + ') em ¥ desde ' + fmtDateShort(anterior.dia) + ': era ' +
+            C.fmtJPY(anterior.gasto) + ', agora <span class="mneg">' + C.fmtJPY(atual.gasto) + '</span>.</div>');
+        }
+        if (anterior.metaPct != null && atual.metaPct != null && Math.abs(atual.metaPct - anterior.metaPct) >= 0.05) {
+          const pp = atual.metaPct - anterior.metaPct;
+          linhas.push('<div class="diario-linha">🇧🇷 Meta em R$ desde ' + fmtDateShort(anterior.dia) + ': era ' +
+            C.fmtPctPlain(anterior.metaPct) + ' da meta, agora ' + C.fmtPctPlain(atual.metaPct) +
+            ' (' + (pp > 0 ? '+' : '−') + Math.abs(pp).toFixed(1).replace('.', ',') + ' p.p.).</div>');
+        }
+      } else {
+        linhas.push('<div class="diario-linha">✦ Primeira leitura guardada neste aparelho — amanhã eu comparo e conto o que mudou.</div>');
+      }
+    }
+    corpo.innerHTML = linhas.length ? linhas.join('')
+      : '<p class="chart-empty">Sem leitura dos outros apps ainda — quando as pontes ligarem, aqui aparece o que mudou, ¥ e R$ separados.</p>';
+  }
+  let redistRodando = false;
+  function renderRedistribuicao() {
+    if (redistRodando || !$('progressoResposta')) return;
+    redistRodando = true;
+    try {
+      const C = SalroCalc, eff = lastEff || {};
+      const salSt = vidaState(eff, 'sal'), recSt = vidaState(eff, 'rec'),
+        irSt = vidaState(eff, 'ir'), venSt = vidaState(eff, 'ven');
+      const salInner = salSt.kind === 'ok' && salSt.resp.data.data ? salSt.resp.data.data : null;
+      const recData = recSt.kind === 'ok' && Array.isArray(recSt.resp.data.items) ? recSt.resp.data : null;
+      const irData = irSt.kind === 'ok' ? irSt.resp.data : null;
+      const venData = venSt.kind === 'ok' ? venSt.resp.data : null;
+      const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, anuais: loadAnuais(), now: new Date(), cycleCloseDay: cycleCloseDay() });
+      const m = p.yen.month;
+      const placar = (irData && irData.placarLiberdade) || store.get('central-placar-liberdade', null);
+      const med = C.nivelMedidor({ placar, patrimonio: p.brl.meta ? p.brl.meta.invested : null, patrimonioLidoEm: irSt.kind === 'ok' ? irSt.resp.updatedAt : null });
+
+      /* pontos acendendo onde há vida lida (sem valor inventado) */
+      const japaoLido = !!(salInner || recData), brasilLido = !!(irData || venData);
+      const marcaPonto = (id, estadoId, lido) => {
+        const el = $(id); if (el) el.classList.toggle('aceso', lido);
+        const st = $(estadoId); if (st) st.textContent = lido ? '· lido' : 'sem leitura ainda';
+      };
+      marcaPonto('pontoJapao', 'pontoJapaoEstado', japaoLido);
+      marcaPonto('pontoBrasil', 'pontoBrasilEstado', brasilLido);
+
+      /* resposta na primeira tela + dado fresco indicado */
+      const linhas = [];
+      if (m.sobraPct != null) linhas.push('<div class="progresso-linha">🇯🇵 Sobra de <strong class="' + C.moneyClass(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + ' (' + C.fmtPctPlain(m.sobraPct) + ' do líquido)</strong> · ' + periodoTexto() + '.</div>');
+      else if (m.net != null) linhas.push('<div class="progresso-linha">🇯🇵 Líquido de <strong>' + C.fmtJPY(m.net) + '</strong> · ' + periodoTexto() + ' (cálculo do app Salário) — a sobra aparece quando o Recibos do período for lido.</div>');
+      if (med.meta) linhas.push('<div class="progresso-linha">🇧🇷 <strong>' + C.fmtBRL0(med.meta.invested) + ' · ' + C.fmtPctPlain(med.meta.pct) + ' da meta</strong> de ' + C.fmtBRL0(med.meta.goal) + (med.atual ? ' · nível <strong>' + escHtml(med.atual.nome) + (med.transicaoPara ? ' → ' + escHtml(med.transicaoPara.nome) : '') + '</strong>' : '') + '.</div>');
+      else if (med.atual) linhas.push('<div class="progresso-linha">🇧🇷 Nível <strong>' + escHtml(med.atual.nome) + (med.transicaoPara ? ' → ' + escHtml(med.transicaoPara.nome) : '') + '</strong> — patrimônio ainda não lido, nenhum % inventado.</div>');
+      $('progressoResposta').innerHTML = linhas.length ? linhas.join('')
+        : '<p class="chart-empty">Ainda não há leitura dos outros apps — configure as pontes em ☰ Mais → ⚙️ Conexões (ou veja o modo demonstração lá). Sem leitura, nenhum número é inventado.</p>';
+      const src = (nome, st) => nome + (st.kind === 'ok' ? ' ' + (fmtSync(st.resp.updatedAt) || 'sem data') : st.kind === 'error' ? ' erro de leitura' : st.kind === 'empty' ? ' sem backup' : ' sem ponte');
+      $('progressoAtualizado').textContent = 'Atualizado pelas fontes — ' +
+        [src('Salário', salSt), src('Recibos', recSt), src('Meu IR', irSt), src('Vendas', venSt)].join(' · ') + '.';
+
+      /* janelinhas do Hoje + calendário (contas do Recibos + checklist) */
+      const recSum = recData ? C.recibosSummary(recData, new Date(), cycleCloseDay()) : null;
+      const bills = recSum ? recSum.bills : [];
+      const checks = loadChecklist().filter((i) => !i.done && i.due);
+      const em7 = (iso) => { const d = daysUntil(iso); return d !== null && d <= 7; };
+      const atencao = bills.filter((b) => b.overdue).length + checks.filter((i) => { const d = daysUntil(i.due); return d !== null && d <= 3; }).length;
+      const setWin = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+      setWin('winAtencao', atencao ? String(atencao) : 'nada 🎉');
+      setWin('winContas', recData ? String(bills.filter((b) => b.due && em7(b.due)).length) : '—');
+      const pendentes = loadChecklist().filter((i) => !i.done).length;
+      setWin('winChecklist', pendentes ? String(pendentes) : 'tudo feito ✓');
+      const mesAtual = new Date().getMonth() + 1;
+      const anuaisPerto = loadAnuais().filter((it) => it.dueMonth && ((((it.dueMonth - mesAtual) % 12) + 12) % 12) <= 2).length;
+      setWin('winAnuais', anuaisPerto ? String(anuaisPerto) : 'nenhuma perto');
+      renderCalendarioHoje(bills, checks);
+      renderDecisao({ m, bills, checks, salSt, recSt, irSt, venSt });
+      renderDiario({ m, med, recData, recSum, venData, salSt, recSt, irSt, venSt });
+
+      /* cartões Vida ¥ × R$ (nunca somados) */
+      const yenValor = $('vidaCardYenValor'), yenSub = $('vidaCardYenSub');
+      if (m.sobra != null) {
+        yenValor.textContent = C.fmtJPY(m.sobra);
+        yenValor.className = 'vida-cartao-valor ' + C.moneyClass(m.sobra, 'total');
+        yenSub.textContent = 'sobra · ' + periodoTexto() + ' · ' + C.fmtPctPlain(m.sobraPct) + ' do líquido' +
+          (m.saiu != null && m.net ? ' · saiu ' + C.fmtPctPlain((m.saiu / m.net) * 100) : '');
+      } else if (m.net != null) {
+        yenValor.textContent = C.fmtJPY(m.net);
+        yenValor.className = 'vida-cartao-valor';
+        yenSub.textContent = 'líquido · ' + periodoTexto() + ' — sobra quando o Recibos for lido';
+      } else {
+        yenValor.textContent = '—'; yenValor.className = 'vida-cartao-valor';
+        yenSub.textContent = 'sem leitura ainda — Mais → ⚙️ Conexões';
+      }
+      const brlValor = $('vidaCardBrlValor'), brlSub = $('vidaCardBrlSub');
+      if (med.meta) {
+        brlValor.textContent = C.fmtBRL0(med.meta.invested);
+        brlValor.className = 'vida-cartao-valor ' + C.moneyClass(med.meta.invested, 'total');
+        brlSub.textContent = C.fmtPctPlain(med.meta.pct) + ' da meta de ' + C.fmtBRL0(med.meta.goal) +
+          (p.brl.vendas && p.brl.vendas.hasResumo && p.brl.vendas.mes ? ' · lucro de vendas ' + C.fmtBRL(p.brl.vendas.mes.lucro) + pctDe(p.brl.vendas.mes.lucro, p.brl.vendas.mes.bruto) + ' · ' + vendasPeriodoTexto(p.brl.vendas) : '');
+      } else {
+        brlValor.textContent = '—'; brlValor.className = 'vida-cartao-valor';
+        brlSub.textContent = 'patrimônio ainda não lido — nenhum % inventado';
+      }
+      /* barra do nível de riqueza (como já estava: sem valor inventado) */
+      $('vidaNivelNome').textContent = med.atual
+        ? med.atual.nome + (med.transicaoPara ? ' → ' + med.transicaoPara.nome : '')
+        : 'Nível ainda não registrado no placar';
+      $('vidaNivelFill').style.width = med.meta ? Math.min(100, Math.max(0, med.meta.pct)).toFixed(1) + '%' : '0%';
+      $('vidaNivelSub').textContent = med.meta
+        ? C.fmtBRL0(med.meta.invested) + ' · ' + C.fmtPctPlain(med.meta.pct) + ' da meta de ' + C.fmtBRL0(med.meta.goal) + ' — tocar abre o medidor completo.'
+        : 'Sem leitura do Meu IR, nenhum % é inventado — tocar abre o medidor completo.';
+
+      /* janelinhas dos Apps: número principal das leituras existentes */
+      const copia = (winId, fonteId) => { const w = $(winId), f = $(fonteId); if (w && f) w.textContent = f.textContent || '—'; };
+      copia('winSalario', 'hubSalarioValue');
+      copia('winRecibos', 'hubRecibosValue');
+      copia('winIr', 'hubIrValue');
+      copia('winVendas', 'hubVendasValue');
+      const rems = mergedRemessas();
+      const remTxt = rems.list.length ? C.fmtJPY(rems.totalJpy) : '—';
+      setWin('winRemessas', remTxt); setWin('winRemessasVida', remTxt);
+    } finally { redistRodando = false; }
+  }
+  /* Calendário pequeno do mês: quadradinhos por tipo, toque no dia
+     mostra o que vence nele. Só datas que já existem (conta do
+     Recibos, vencimento do checklist) — anual sem dia não entra. */
+  function renderCalendarioHoje(bills, checks) {
+    const box = $('hojeCalendario');
+    if (!box) return;
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const ano = hoje.getFullYear(), mes = hoje.getMonth();
+    const eventos = {};
+    const add = (iso, tipo, texto) => {
+      if (!iso || iso.slice(0, 7) !== SalroCalc.ymOf(hoje)) return;
+      (eventos[iso] = eventos[iso] || []).push({ tipo, texto });
+    };
+    bills.forEach((b) => { if (b.due) add(b.due, b.overdue ? 'atencao' : 'conta', '🧾 ' + (b.store || 'Conta') + ' · ' + SalroCalc.fmtJPY(b.amount) + (b.overdue ? ' · vencida' : '')); });
+    checks.forEach((i) => { const d = daysUntil(i.due); add(i.due, d !== null && d <= 3 ? 'atencao' : 'vencimento', '✅ ' + i.text); });
+    const primeiro = new Date(ano, mes, 1), ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    let html = '<p class="cal-mes">' + MESES_NOME[mes] + ' de ' + ano + '</p><div class="cal-grade" role="group" aria-label="Dias do mês com vencimentos">';
+    ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].forEach((d) => { html += '<span class="cal-semana">' + d + '</span>'; });
+    for (let i = 0; i < primeiro.getDay(); i++) html += '<span class="cal-dia vazio"></span>';
+    for (let dia = 1; dia <= ultimoDia; dia++) {
+      const iso = ano + '-' + String(mes + 1).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+      const evs = eventos[iso] || [];
+      const tipos = [...new Set(evs.map((e) => e.tipo))];
+      html += '<button type="button" class="cal-dia' + (dia === hoje.getDate() ? ' hoje' : '') + '" data-cal-dia="' + iso + '"' +
+        ' aria-label="Dia ' + dia + (evs.length ? ': ' + evs.length + (evs.length === 1 ? ' vencimento' : ' vencimentos') : ': nada vencendo') + '">' +
+        '<span class="cal-num">' + dia + '</span><span class="cal-quads">' +
+        tipos.map((t) => '<span class="quad quad-' + t + '" aria-hidden="true"></span>').join('') + '</span></button>';
+    }
+    box.innerHTML = html + '</div>';
+    box.querySelectorAll('[data-cal-dia]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const iso = btn.getAttribute('data-cal-dia');
+        const evs = eventos[iso] || [];
+        box.querySelectorAll('.cal-dia').forEach((b) => b.classList.toggle('selecionado', b === btn));
+        $('hojeDiaDetalhe').innerHTML = '<p class="cal-detalhe-titulo">' + fmtDateShort(iso) + '</p>' +
+          (evs.length ? evs.map((e) => '<div class="bill-row"><span class="bill-name">' + escHtml(e.texto) + '</span></div>').join('')
+            : '<p class="chart-empty">Nada vencendo neste dia.</p>');
+      });
+    });
+  }
+
   /* ---------- Painel Hoje ---------- */
   function renderHoje() {
     const al = $('hojeAlertas'), rs = $('hojeResumo');
@@ -2250,7 +2704,7 @@ if (typeof document !== 'undefined') (() => {
     const recOk = recState && recState.status === 'ok' && recState.resp && recState.resp.exists && recState.resp.data && Array.isArray(recState.resp.data.items);
     let recSum = null;
     if (recOk) {
-      recSum = SalroCalc.recibosSummary(recState.resp.data, new Date());
+      recSum = SalroCalc.recibosSummary(recState.resp.data, new Date(), cycleCloseDay());
       recSum.bills.forEach((b) => {
         if (b.overdue) alertaHoje = true;
         if (!b.due) return;
@@ -2260,17 +2714,17 @@ if (typeof document !== 'undefined') (() => {
         }
       });
     }
-    setNodeAlert('sheet-hoje', alertaHoje, null, null, 0);
+    setNodeAlert('tab-hoje', alertaHoje, null, null, 0);
     lines.sort((a, b) => a.when - b.when);
     al.innerHTML = lines.length ? lines.map((l) => l.html).join('') : '<p class="chart-empty">Nada vencendo nos próximos 7 dias 🎉</p>';
     const parts = [];
     const salState = lastEff && lastEff.sal;
     if (salState && salState.status === 'ok' && salState.resp && salState.resp.exists && salState.resp.data && salState.resp.data.data) {
-      const m = SalroCalc.msjMonth(salState.resp.data.data, new Date());
-      if (m.anySnap) parts.push('<div class="bill-row"><span class="bill-name">🌳 Salário do mês (casal)</span><span class="bill-meta">' + SalroCalc.fmtJPY(m.totalNet) + ' líq.</span></div>');
-      else if (m.totalDays) parts.push('<div class="bill-row"><span class="bill-name">🌳 Salário do mês</span><span class="bill-meta">' + m.totalDays + ' dias lançados</span></div>');
+      const m = SalroCalc.msjMonthYm(salState.resp.data.data, periodoAtual().key);
+      if (m.anySnap) parts.push('<div class="bill-row"><span class="bill-name">🌳 Salário · ' + periodoTexto() + ' (casal, recorte do app Salário)</span><span class="bill-meta">' + SalroCalc.fmtJPY(m.totalNet) + ' líq.</span></div>');
+      else if (m.totalDays) parts.push('<div class="bill-row"><span class="bill-name">🌳 Salário · ' + periodoTexto() + '</span><span class="bill-meta">' + m.totalDays + ' dias lançados</span></div>');
     }
-    if (recSum) parts.push('<div class="bill-row"><span class="bill-name">🧾 Gasto no mês (Recibos)</span><span class="bill-meta' + mCls(recSum.monthTotal, 'out') + '">' + SalroCalc.fmtJPY(recSum.monthTotal) + '</span></div>');
+    if (recSum) parts.push('<div class="bill-row"><span class="bill-name">🧾 Gasto · ' + periodoTexto() + ' (Recibos)</span><span class="bill-meta' + mCls(recSum.monthTotal, 'out') + '">' + SalroCalc.fmtJPY(recSum.monthTotal) + '</span></div>');
     const irState = lastEff && lastEff.ir;
     if (irState && irState.status === 'ok' && irState.resp && irState.resp.exists && irState.resp.data) {
       const si = SalroCalc.irSummary(irState.resp.data);
@@ -2280,14 +2734,15 @@ if (typeof document !== 'undefined') (() => {
     if (venState && venState.status === 'ok' && venState.resp && venState.resp.exists && venState.resp.data) {
       const vs = SalroCalc.vendasSummary(venState.resp.data);
       if (vs && vs.hasResumo) {
-        parts.push('<div class="bill-row"><span class="bill-name">💰 Vendas do mês</span><span class="bill-meta">' + vs.mes.qtd + (vs.mes.qtd === 1 ? ' venda' : ' vendas') + ' · lucro ' + SalroCalc.fmtBRL(vs.mes.lucro) + '</span></div>');
+        parts.push('<div class="bill-row"><span class="bill-name">💰 Vendas · ' + vendasPeriodoTexto(vs) + '</span><span class="bill-meta">' + vs.mes.qtd + (vs.mes.qtd === 1 ? ' venda' : ' vendas') + ' · lucro ' + SalroCalc.fmtBRL(vs.mes.lucro) + '</span></div>');
       }
     }
     const remsM = mergedRemessas();
     if (remsM.list.length) {
       parts.push('<div class="bill-row"><span class="bill-name">✈️ ' + (remsM.wiseCount > 0 ? 'Remessas Japão → Brasil' : 'Remessas anotadas') + '</span><span class="bill-meta">' + SalroCalc.fmtJPY(remsM.totalJpy) + ' enviados</span></div>');
     }
-    rs.innerHTML = parts.length ? parts.join('') : '<p class="chart-empty">Configure as pontes em ⚙️ Conexões para ver o resumo.</p>';
+    rs.innerHTML = parts.length ? parts.join('') : '<p class="chart-empty">Configure as pontes em ☰ Mais → ⚙️ Conexões para ver o resumo.</p>';
+    renderRedistribuicao();
   }
 
   /* ---------- Painel da Vida ---------- */
@@ -2301,9 +2756,9 @@ if (typeof document !== 'undefined') (() => {
   function vidaNotice(titulo, st, appLabel) {
     if (st.kind === 'ok') return '';
     const msg = st.kind === 'none'
-      ? 'Configure a ponte do ' + appLabel + ' em ⚙️ Conexões para esta parte aparecer aqui.'
+      ? 'Configure a ponte do ' + appLabel + ' em ☰ Mais → ⚙️ Conexões para esta parte aparecer aqui.'
       : st.kind === 'error'
-        ? 'Não foi possível ler a nuvem do ' + appLabel + ' — confira o link e a chave em ⚙️ Conexões.'
+        ? 'Não foi possível ler a nuvem do ' + appLabel + ' — confira o link e a chave em ☰ Mais → ⚙️ Conexões.'
         : 'A ponte do ' + appLabel + ' respondeu, mas ainda não há backup na nuvem. Abra o app ' + appLabel + ' e envie um backup.';
     return '<div class="glass-card"><h3 class="card-title">' + titulo + '</h3><p class="chart-empty">' + msg + '</p></div>';
   }
@@ -2325,42 +2780,42 @@ if (typeof document !== 'undefined') (() => {
     const irData = irSt.kind === 'ok' ? irSt.resp.data : null;
     const venData = venSt.kind === 'ok' ? venSt.resp.data : null;
     const C = SalroCalc;
-    const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, anuais: loadAnuais(), now: new Date() });
+    const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, anuais: loadAnuais(), now: new Date(), cycleCloseDay: cycleCloseDay() });
     const m = p.yen.month, yr = p.yen.year;
 
     /* ----- bloco ¥ ----- */
     let yh = '';
     if (salInner) {
       if (m.net != null) {
-        yh += '<div class="glass-card kpi-card"><div class="kpi-label">🌳 Passou na mão · ' + m.label + ' (¥)</div>' +
+        yh += '<div class="glass-card kpi-card"><div class="kpi-label">🌳 Passou na mão · ' + m.periodoLabel + ' (¥)</div>' +
           '<div class="kpi-value">' + C.fmtJPY(m.net) + '</div>' +
-          '<div class="kpi-sub">líquido do casal · bruto ' + C.fmtJPY(m.gross) + ' · descontos ' + C.fmtJPY(m.deductions) +
+          '<div class="kpi-sub">líquido do casal · ' + periodoTexto() + ' · cálculo fechado no app Salário (recorte dele) · bruto ' + C.fmtJPY(m.gross) + ' · descontos ' + C.fmtJPY(m.deductions) +
           (m.partial ? ' · ⚠ parcial: falta o cálculo de alguém' : '') + '</div></div>';
       } else {
-        yh += '<div class="glass-card"><h3 class="card-title">🌳 Salário de ' + m.label + '</h3><p class="chart-empty">O backup ainda não traz o cálculo fechado deste mês. Abra o app Salário e toque em Calcular — os meses fechados entram no acumulado do ano e na série da sobra.</p></div>';
+        yh += '<div class="glass-card"><h3 class="card-title">🌳 Salário · ' + m.periodoLabel + '</h3><p class="chart-empty">O backup ainda não traz o cálculo fechado deste período (' + periodoTexto() + '). Abra o app Salário e toque em Calcular — os períodos fechados entram no acumulado do ano e na série da sobra.</p></div>';
       }
     } else yh += vidaNotice('🌳 Salário', salEff, 'Salário');
     if (recData) {
       if (m.saiu != null) {
-        yh += '<div class="glass-card kpi-card"><div class="kpi-label">🧾 Saiu · ' + m.label + ' (¥)</div>' +
+        yh += '<div class="glass-card kpi-card"><div class="kpi-label">🧾 Saiu · ' + m.periodoLabel + ' (¥)</div>' +
           '<div class="kpi-value' + mCls(m.saiu, 'out') + '">' + C.fmtJPY(m.saiu) + '</div>' +
-          '<div class="bill-row"><span class="bill-name">Recibos do mês</span><span class="bill-meta' + mCls(m.out.recibos, 'out') + '">' + C.fmtJPY(m.out.recibos) + ' · ' + m.out.nRec + (m.out.nRec === 1 ? ' recibo' : ' recibos') + '</span></div>';
+          '<div class="bill-row"><span class="bill-name">Recibos do período</span><span class="bill-meta' + mCls(m.out.recibos, 'out') + '">' + C.fmtJPY(m.out.recibos) + pctDe(m.out.recibos, m.saiu) + ' · ' + m.out.nRec + (m.out.nRec === 1 ? ' recibo' : ' recibos') + '</span></div>';
         if (m.out.nCon > 0) {
-          yh += '<div class="bill-row"><span class="bill-name">Contas do mês</span><span class="bill-meta' + mCls(m.out.contas, 'out') + '">' + C.fmtJPY(m.out.contas) + ' · ' + m.out.nCon + (m.out.nCon === 1 ? ' conta' : ' contas') + '</span></div>';
+          yh += '<div class="bill-row"><span class="bill-name">Contas do período</span><span class="bill-meta' + mCls(m.out.contas, 'out') + '">' + C.fmtJPY(m.out.contas) + pctDe(m.out.contas, m.saiu) + ' · ' + m.out.nCon + (m.out.nCon === 1 ? ' conta' : ' contas') + '</span></div>';
           m.out.contasList.forEach((c) => {
-            yh += '<div class="bill-row sub"><span class="bill-name">' + escHtml(c.name) + '</span><span class="bill-meta' + mCls(c.amount, 'out') + '">' + C.fmtJPY(c.amount) +
+            yh += '<div class="bill-row sub"><span class="bill-name">' + escHtml(c.name) + '</span><span class="bill-meta' + mCls(c.amount, 'out') + '">' + C.fmtJPY(c.amount) + pctDe(c.amount, m.saiu) +
               (c.due ? ' · venc. ' + c.due.slice(8, 10) + '/' + c.due.slice(5, 7) : '') + '</span></div>';
           });
         }
         yh += '</div>';
       } else {
-        yh += '<div class="glass-card"><h3 class="card-title">🧾 Saiu · ' + m.label + '</h3><p class="chart-empty">Ainda não há recibos nem contas deste mês no backup do Recibos.</p></div>';
+        yh += '<div class="glass-card"><h3 class="card-title">🧾 Saiu · ' + m.periodoLabel + '</h3><p class="chart-empty">Ainda não há recibos nem contas deste período (' + periodoTexto() + ') no backup do Recibos.</p></div>';
       }
     } else yh += vidaNotice('🧾 Recibos', recEff, 'Recibos');
     if (m.sobraPct != null) {
-      yh += '<div class="glass-card kpi-card"><div class="kpi-label">✦ Sobra · ' + m.label + ' (¥)</div>' +
+      yh += '<div class="glass-card kpi-card"><div class="kpi-label">✦ Sobra · ' + m.periodoLabel + ' (¥)</div>' +
         '<div class="kpi-value hero' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + '</div>' +
-        '<div class="kpi-sub">sobra de <strong class="' + C.moneyClass(m.sobraPct, 'total') + '">' + C.fmtPctPlain(m.sobraPct) + '</strong> do líquido do mês — a métrica para fazer subir, mês a mês 📈</div>';
+        '<div class="kpi-sub">sobra de <strong class="' + C.moneyClass(m.sobraPct, 'total') + '">' + C.fmtPctPlain(m.sobraPct) + '</strong> do líquido · ' + periodoTexto() + ' — a métrica para fazer subir, período a período 📈</div>';
       /* Anuais previstas (v2.8.0): a provisão do mês é o que
          precisa ser guardado pras despesas do ano — a "Sobra
          livre" é a sobra DEPOIS dela. A Sobra oficial (acima)
@@ -2370,14 +2825,14 @@ if (typeof document !== 'undefined') (() => {
          Sem itens em anuais, as linhas não aparecem. */
       const anV = p.yen.anuais;
       if (anV && anV.items.length && anV.sobraLivre != null) {
-        yh += '<div class="bill-row"><span class="bill-name">Provisão de anuais (estimativa)</span><span class="bill-meta' + mCls(anV.provisaoMes, 'out') + '">−' + C.fmtJPY(anV.provisaoMes) + '/mês</span></div>' +
+        yh += '<div class="bill-row"><span class="bill-name">Provisão de anuais (estimativa)</span><span class="bill-meta' + mCls(anV.provisaoMes, 'out') + '">−' + C.fmtJPY(anV.provisaoMes) + '/mês' + pctDe(anV.provisaoMes, m.net) + ' do líquido</span></div>' +
           '<div class="bill-row total"><span class="bill-name">Sobra livre (estimativa)</span><span class="bill-meta' + mCls(anV.sobraLivre, 'total') + '">' + C.fmtJPY(anV.sobraLivre) + '</span></div>';
       }
       yh += '</div>';
     }
     if (p.yen.serie.some((x) => x.sobraPct != null)) {
       const maxAbs = Math.max.apply(null, p.yen.serie.filter((x) => x.sobraPct != null).map((x) => Math.abs(x.sobraPct)).concat([1]));
-      yh += '<div class="glass-card"><h3 class="card-title">✦ Sobra % mês a mês</h3><div class="prov-chart">' +
+      yh += '<div class="glass-card"><h3 class="card-title">✦ Sobra % período a período</h3><p class="fineprint top">' + periodoTexto() + ' — cada barra é um período do seu ciclo (sem ciclo, mês do calendário).</p><div class="prov-chart">' +
         p.yen.serie.map((x) => {
           if (x.sobraPct == null) return '<div class="prov-col"><div class="prov-bar void" style="height:2%"><span class="prov-val">—</span></div><div class="prov-lab">' + x.label + '</div></div>';
           const h = Math.max(3, Math.round((Math.abs(x.sobraPct) / maxAbs) * 100));
@@ -2389,8 +2844,8 @@ if (typeof document !== 'undefined') (() => {
       if (yr.gross != null) rows += '<div class="bill-row"><span class="bill-name">Bruto do casal em ' + p.year + '</span><span class="bill-meta">' + C.fmtJPY(yr.gross) + ' · ' + yr.grossMonths + (yr.grossMonths === 1 ? ' mês' : ' meses') + ' com cálculo</span></div>';
       if (yr.net != null) rows += '<div class="bill-row"><span class="bill-name">Líquido em ' + p.year + '</span><span class="bill-meta">' + C.fmtJPY(yr.net) + '</span></div>';
       if (yr.saiu != null) rows += '<div class="bill-row"><span class="bill-name">Saiu em ' + p.year + '</span><span class="bill-meta' + mCls(yr.saiu, 'out') + '">' + C.fmtJPY(yr.saiu) + '</span></div>';
-      if (yr.saiuRecibos != null) rows += '<div class="bill-row sub"><span class="bill-name">Recibos em ' + p.year + '</span><span class="bill-meta' + mCls(yr.saiuRecibos, 'out') + '">' + C.fmtJPY(yr.saiuRecibos) + '</span></div>';
-      if (yr.saiuContas != null && yr.saiuContas > 0) rows += '<div class="bill-row sub"><span class="bill-name">Contas em ' + p.year + '</span><span class="bill-meta' + mCls(yr.saiuContas, 'out') + '">' + C.fmtJPY(yr.saiuContas) + '</span></div>';
+      if (yr.saiuRecibos != null) rows += '<div class="bill-row sub"><span class="bill-name">Recibos em ' + p.year + '</span><span class="bill-meta' + mCls(yr.saiuRecibos, 'out') + '">' + C.fmtJPY(yr.saiuRecibos) + pctDe(yr.saiuRecibos, yr.saiu) + '</span></div>';
+      if (yr.saiuContas != null && yr.saiuContas > 0) rows += '<div class="bill-row sub"><span class="bill-name">Contas em ' + p.year + '</span><span class="bill-meta' + mCls(yr.saiuContas, 'out') + '">' + C.fmtJPY(yr.saiuContas) + pctDe(yr.saiuContas, yr.saiu) + '</span></div>';
       if (yr.sobra != null) rows += '<div class="bill-row"><span class="bill-name">Sobra em ' + p.year + '</span><span class="bill-meta' + mCls(yr.sobra, 'total') + '">' + C.fmtJPY(yr.sobra) + ' · ' + C.fmtPctPlain(yr.sobraPct) + ' do líquido</span></div>';
       if (p.yen.yoy.net) rows += '<div class="bill-row"><span class="bill-name">Líquido vs ' + (Number(p.year) - 1) + ' (mesmo período)</span><span class="bill-meta">' + C.fmtPct(p.yen.yoy.net.pct) + '</span></div>';
       if (p.yen.yoy.saiu) rows += '<div class="bill-row"><span class="bill-name">Saiu vs ' + (Number(p.year) - 1) + ' (mesmo período)</span><span class="bill-meta">' + C.fmtPct(p.yen.yoy.saiu.pct) + '</span></div>';
@@ -2403,10 +2858,48 @@ if (typeof document !== 'undefined') (() => {
       const remLabel = mergedRemessas().wiseCount > 0 ? '✈️ Remessas enviadas (Wise + diário)' : '✈️ Remessas enviadas (diário local)';
       yh += '<div class="glass-card"><div class="bill-row"><span class="bill-name">' + remLabel + '</span><span class="bill-meta">' + C.fmtJPY(p.yen.remessas.jpy) + ' · ' + p.yen.remessas.count + (p.yen.remessas.count === 1 ? ' envio' : ' envios') + '</span></div></div>';
     }
-    yenBox.innerHTML = yh || '<div class="glass-card"><p class="chart-empty">Sem dados do Japão ainda — configure as pontes em ⚙️ Conexões.</p></div>';
+    yenBox.innerHTML = yh || '<div class="glass-card"><p class="chart-empty">Sem dados do Japão ainda — configure as pontes em ☰ Mais → ⚙️ Conexões.</p></div>';
 
     /* ----- bloco R$ ----- */
     let bh = '';
+    /* Medidor de nível (spec central-medidor-nivel): no topo do bloco
+       R$, porque "estou progredindo?" vem antes do número solto.
+       Nível/evidência/portão vêm do registro do placar mensal
+       (irData.placarLiberdade no backup, ou 'central-placar-liberdade'
+       gravado pelo placar) — a Central não cadastra nem decide nível.
+       Patrimônio é o que ela já lê do Meu IR (p.brl.meta). */
+    const placar = (irData && irData.placarLiberdade) || store.get('central-placar-liberdade', null);
+    const med = C.nivelMedidor({
+      placar,
+      patrimonio: p.brl.meta ? p.brl.meta.invested : null,
+      patrimonioLidoEm: irSt.kind === 'ok' ? irSt.resp.updatedAt : null
+    });
+    bh += '<div class="glass-card" id="medidorNivel"><h3 class="card-title">✦ Liberdade financeira — seu nível</h3>';
+    if (med.atual) {
+      bh += '<div class="nivel-atual">' + escHtml(med.atual.nome) +
+        (med.transicaoPara ? ' <span class="nivel-transicao">→ ' + escHtml(med.transicaoPara.nome) + '</span>' : '') + '</div>';
+    } else {
+      bh += '<p class="chart-empty">O placar do mês ainda não foi registrado — quando ele registrar o nível, ele aparece aqui. A escada abaixo é o mapa do caminho.</p>';
+    }
+    bh += '<div class="nivel-escada" role="group" aria-label="Escada de níveis — toque num nível para ler o que ele significa">' +
+      med.niveis.map((n) => '<button type="button" class="nivel-chip ' + n.estado + (med.atual && n.id === med.atual.id ? ' selecionado' : '') +
+        '" data-nivel="' + n.id + '" aria-label="Nível ' + escHtml(n.nome) + (n.estado === 'atual' ? ' (atual)' : n.estado === 'vencido' ? ' (vencido)' : '') + '">' +
+        (n.estado === 'vencido' ? '✓ ' : '') + escHtml(n.nome) + '</button>').join('') + '</div>' +
+      '<p class="nivel-def" id="nivelDef">' + escHtml(med.atual ? med.atual.def : med.niveis[0].def) + '</p>';
+    if (med.evidencia) bh += '<p class="nivel-linha"><strong>Por que estou aqui:</strong> ' + escHtml(med.evidencia) +
+      (med.placarData ? ' <span class="kpi-sub">(placar de ' + escHtml(med.placarData) + ')</span>' : '') + '</p>';
+    if (med.proximoPortao) bh += '<p class="nivel-linha"><strong>Para consolidar o próximo nível:</strong> ' + escHtml(med.proximoPortao) + '</p>';
+    if (med.meta) {
+      const pctW = Math.min(100, Math.max(0, med.meta.pct));
+      bh += '<div class="alloc-row" style="margin-top:14px"><div class="alloc-head"><span class="alloc-name">Meta de ' + C.fmtBRL0(med.meta.goal) + '</span>' +
+        '<span class="alloc-val">' + C.fmtBRL0(med.meta.invested) + ' · ' + C.fmtPctPlain(med.meta.pct) + ' da meta</span></div>' +
+        '<div class="meta-track"><div class="meta-fill" style="width:' + pctW.toFixed(1) + '%"></div></div></div>' +
+        '<p class="fineprint">Patrimônio investido lido do Meu IR' + (med.patrimonioLidoEm ? ' em ' + fmtDateShort(med.patrimonioLidoEm) : '') +
+        '. Na meta, a renda passiva de referência é ~5% ao ano (≈ R$ 8.333/mês) — referência de planejamento, não promessa. ¥ da reserva continua separado.</p>';
+    } else {
+      bh += '<p class="fineprint" style="margin-top:12px">Meta de R$ 2.000.000: patrimônio ainda não lido — configure a ponte do Meu IR em ☰ Mais → ⚙️ Conexões. Sem leitura, nenhum % é inventado.</p>';
+    }
+    bh += '</div>';
     const inv = p.brl.invest;
     if (irData && inv) {
       bh += '<div class="glass-card kpi-card"><div class="kpi-label">📊 Investimentos · carteira a custo (R$)</div>' +
@@ -2422,24 +2915,17 @@ if (typeof document !== 'undefined') (() => {
         rows += '<div class="bill-row"><span class="bill-name">Proventos ' + y.year + (y.partial ? ' (parcial · ' + y.months + ' meses)' : '') + '</span><span class="bill-meta">' + C.fmtBRL(y.total) + (y.varPct != null ? ' · ' + C.fmtPct(y.varPct) + ' vs ' + (Number(y.year) - 1) : '') + '</span></div>';
       });
       if (rows) bh += '<div class="glass-card"><h3 class="card-title">📈 Crescimento · ano contra ano (R$)</h3>' + rows + '</div>';
-      if (p.brl.meta) {
-        const pctW = Math.min(100, Math.max(0, p.brl.meta.pct));
-        bh += '<div class="glass-card"><h3 class="card-title">🎯 Liberdade financeira</h3>' +
-          '<div class="alloc-row"><div class="alloc-head"><span class="alloc-name">Investido rumo à meta</span><span class="alloc-val">' + C.fmtBRL0(p.brl.meta.invested) + ' de ' + C.fmtBRL0(p.brl.meta.goal) + ' · ' + C.fmtPctPlain(p.brl.meta.pct) + '</span></div>' +
-          '<div class="alloc-track"><div class="alloc-fill" style="width:' + pctW.toFixed(1) + '%"></div></div></div>' +
-          '<p class="fineprint">O plano completo da meta mora no chat dela — aqui é só a linha do progresso.</p></div>';
-      }
     } else bh += vidaNotice('📊 Meu IR · Investimentos', irSt, 'Meu IR');
     const ven = p.brl.vendas;
     if (venData && ven) {
       if (ven.empty) {
         bh += '<div class="glass-card"><h3 class="card-title">💰 Vendas</h3><p class="chart-empty">Sem vendas registradas ainda. Quando a primeira venda entrar no app Vendas, bruto, taxas, líquido e lucro aparecem aqui — sem abrir outro app.</p></div>';
       } else if (ven.hasResumo && ven.mes) {
-        bh += '<div class="glass-card"><h3 class="card-title">💰 Vendas (R$)</h3>' +
-          '<div class="bill-row"><span class="bill-name">Bruto do mês · ' + ven.mes.qtd + (ven.mes.qtd === 1 ? ' venda' : ' vendas') + '</span><span class="bill-meta">' + C.fmtBRL(ven.mes.bruto) + '</span></div>' +
-          '<div class="bill-row"><span class="bill-name">Taxas da plataforma (mês)</span><span class="bill-meta' + mCls(ven.taxasMes, 'out') + '">' + C.fmtBRL(ven.taxasMes) + '</span></div>' +
-          '<div class="bill-row"><span class="bill-name">Líquido da plataforma (mês)</span><span class="bill-meta' + mCls(ven.mes.liquido, 'total') + '">' + C.fmtBRL(ven.mes.liquido) + '</span></div>' +
-          '<div class="bill-row"><span class="bill-name">Lucro do mês (após reserva)</span><span class="bill-meta' + mCls(ven.mes.lucro, 'total') + '">' + C.fmtBRL(ven.mes.lucro) + '</span></div>' +
+        bh += '<div class="glass-card"><h3 class="card-title">💰 Vendas (R$)</h3><p class="fineprint top">' + vendasPeriodoTexto(ven) + ' — resumo pronto do app Vendas, a Central não recorta.</p>' +
+          '<div class="bill-row"><span class="bill-name">Bruto do período · ' + ven.mes.qtd + (ven.mes.qtd === 1 ? ' venda' : ' vendas') + '</span><span class="bill-meta">' + C.fmtBRL(ven.mes.bruto) + '</span></div>' +
+          '<div class="bill-row"><span class="bill-name">Taxas da plataforma (período)</span><span class="bill-meta' + mCls(ven.taxasMes, 'out') + '">' + C.fmtBRL(ven.taxasMes) + pctDe(ven.taxasMes, ven.mes.bruto) + '</span></div>' +
+          '<div class="bill-row"><span class="bill-name">Líquido da plataforma (período)</span><span class="bill-meta' + mCls(ven.mes.liquido, 'total') + '">' + C.fmtBRL(ven.mes.liquido) + pctDe(ven.mes.liquido, ven.mes.bruto) + '</span></div>' +
+          '<div class="bill-row"><span class="bill-name">Lucro do período (após reserva)</span><span class="bill-meta' + mCls(ven.mes.lucro, 'total') + '">' + C.fmtBRL(ven.mes.lucro) + pctDe(ven.mes.lucro, ven.mes.bruto) + '</span></div>' +
           '<div class="bill-row"><span class="bill-name">Total geral · ' + ven.totais.qtd + (ven.totais.qtd === 1 ? ' venda' : ' vendas') + '</span><span class="bill-meta">bruto ' + C.fmtBRL(ven.totais.bruto) + ' · lucro ' + C.fmtBRL(ven.totais.lucro) + '</span></div></div>';
       } else {
         bh += '<div class="glass-card"><h3 class="card-title">💰 Vendas (R$)</h3><div class="bill-row"><span class="bill-name">Bruto total · ' + ven.qtdTotal + (ven.qtdTotal === 1 ? ' venda' : ' vendas') + '</span><span class="bill-meta">' + C.fmtBRL(ven.brutoTotal) + '</span></div><p class="fineprint">O detalhamento (taxas, líquido e lucro) vem do resumo que o app Vendas calcula.</p></div>';
@@ -2447,15 +2933,23 @@ if (typeof document !== 'undefined') (() => {
     } else bh += vidaNotice('💰 Vendas', venSt, 'Vendas');
     const compsVida = loadComprovantes();
     if (compsVida.length) {
-      const mesAtual = compsVida.filter((c) => String(c.pagoEm || '').slice(0, 7) === p.ym);
+      const mesAtual = compsVida.filter((c) => C.periodKeyOf(c.pagoEm, cycleCloseDay()) === p.ym);
       const totMes = mesAtual.reduce((s, c) => s + (Number(c.valorBrl) || 0), 0);
       bh += '<div class="glass-card"><h3 class="card-title">🧾 Comprovantes do Brasil (R$)</h3>' +
-        '<div class="bill-row"><span class="bill-name">Contas pagas no mês</span><span class="bill-meta' + mCls(totMes, 'out') + '">' + C.fmtBRL(totMes) + ' · ' + mesAtual.length + (mesAtual.length === 1 ? ' comprovante' : ' comprovantes') + '</span></div>' +
+        '<div class="bill-row"><span class="bill-name">Contas pagas · ' + periodoTexto() + '</span><span class="bill-meta' + mCls(totMes, 'out') + '">' + C.fmtBRL(totMes) + ' · ' + mesAtual.length + (mesAtual.length === 1 ? ' comprovante' : ' comprovantes') + '</span></div>' +
         '<div class="bill-row"><span class="bill-name">Guardados no total</span><span class="bill-meta">' + compsVida.length + (compsVida.length === 1 ? ' comprovante' : ' comprovantes') + '</span></div>' +
         '<p class="fineprint">Pagamentos das contas do Brasil guardados como evidência na folha do Checklist. R$ separado dos ¥, como sempre.</p></div>';
     }
-    brlBox.innerHTML = bh || '<div class="glass-card"><p class="chart-empty">Sem dados do Brasil ainda — configure as pontes em ⚙️ Conexões.</p></div>';
+    brlBox.innerHTML = bh || '<div class="glass-card"><p class="chart-empty">Sem dados do Brasil ainda — configure as pontes em ☰ Mais → ⚙️ Conexões.</p></div>';
 
+    brlBox.querySelectorAll('[data-nivel]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const n = med.niveis.find((x) => x.id === chip.getAttribute('data-nivel'));
+        const defEl = $('nivelDef');
+        if (n && defEl) defEl.textContent = n.nome + ' — ' + n.def;
+        brlBox.querySelectorAll('[data-nivel]').forEach((c) => c.classList.toggle('selecionado', c === chip));
+      });
+    });
     /* ----- v3.0.0: a árvore é CLEAN — nenhum número aparece na
        tela inicial. Os estados que as pills mostravam viram SINAIS
        na árvore, com os MESMOS números por trás (nenhum cálculo
@@ -2477,13 +2971,14 @@ if (typeof document !== 'undefined') (() => {
     const salBox = $('salSaldoBox');
     if (salBox) {
       if (m.sobra != null && m.out) {
-        let rows = '<div class="bill-row"><span class="bill-name">Líquido do mês</span><span class="bill-meta">' + C.fmtJPY(m.net) + '</span></div>';
-        if (m.out.nRec > 0 || m.out.nCon === 0) rows += '<div class="bill-row"><span class="bill-name">− Recibos</span><span class="bill-meta' + mCls(m.out.recibos, 'out') + '">' + C.fmtJPY(m.out.recibos) + '</span></div>';
-        if (m.out.nCon > 0) rows += '<div class="bill-row"><span class="bill-name">− Contas</span><span class="bill-meta' + mCls(m.out.contas, 'out') + '">' + C.fmtJPY(m.out.contas) + '</span></div>';
-        rows += '<div class="bill-row total"><span class="bill-name">= Saldo do mês</span><span class="bill-meta' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + '</span></div>';
+        let rows = '<div class="bill-row"><span class="bill-name">Líquido · ' + m.periodoLabel + '</span><span class="bill-meta">' + C.fmtJPY(m.net) + '</span></div>';
+        if (m.out.nRec > 0 || m.out.nCon === 0) rows += '<div class="bill-row"><span class="bill-name">− Recibos</span><span class="bill-meta' + mCls(m.out.recibos, 'out') + '">' + C.fmtJPY(m.out.recibos) + pctDe(m.out.recibos, m.net) + '</span></div>';
+        if (m.out.nCon > 0) rows += '<div class="bill-row"><span class="bill-name">− Contas</span><span class="bill-meta' + mCls(m.out.contas, 'out') + '">' + C.fmtJPY(m.out.contas) + pctDe(m.out.contas, m.net) + '</span></div>';
+        rows += '<div class="bill-row total"><span class="bill-name">= Saldo · ' + m.periodoLabel + '</span><span class="bill-meta' + mCls(m.sobra, 'total') + '">' + C.fmtJPY(m.sobra) + pctDe(m.sobra, m.net) + '</span></div>';
         salBox.innerHTML = rows;
       } else salBox.innerHTML = '';
     }
+    renderRedistribuicao();
   }
 
   /* ---------- Remessas (diário local + ponte Wise) ----------
@@ -2510,7 +3005,7 @@ if (typeof document !== 'undefined') (() => {
     return SalroCalc.mergeRemessas(loadRemessas(), loadWiseTransfers(), loadWiseActivities());
   }
   function wiseDebitoAtual(ym) {
-    return SalroCalc.wiseDebitoMes(loadWiseTransfers(), loadWiseActivities(), ym);
+    return SalroCalc.wiseDebitoMes(loadWiseTransfers(), loadWiseActivities(), ym, cycleCloseDay());
   }
   function saveRemessas(list) { ownSave('remessas', list); renderRemessas(); renderHoje(); renderVida(); }
   function fmtJpyCompact(v) {
@@ -2531,6 +3026,7 @@ if (typeof document !== 'undefined') (() => {
       box.innerHTML = '<p class="chart-empty">Nenhuma remessa anotada ainda.</p>';
       ul.innerHTML = '';
       setHubText(pill, '—');
+      renderRedistribuicao();
       return;
     }
     const tj = merged.totalJpy, tb = merged.totalBrl;
@@ -2580,6 +3076,7 @@ if (typeof document !== 'undefined') (() => {
       li.querySelector('.check-text').textContent = fmtDateShort(rows[i].date);
     });
     setHubText(pill, list.length ? fmtJpyCompact(tj) : '—');
+    renderRedistribuicao();
   }
 
   /* ---------- Comprovantes do Brasil (R$) ----------
@@ -2651,12 +3148,12 @@ if (typeof document !== 'undefined') (() => {
     const hidePill = () => { if (pill) { pill.setAttribute('hidden', ''); pill.style.display = 'none'; } setMoney(pillVal, null); };
     const st = lastEff && lastEff.sal;
     if (!st || st.status !== 'ok' || !st.resp || !st.resp.exists || !st.resp.data || !st.resp.data.data) {
-      box.innerHTML = '<p class="chart-empty">Configure a ponte do Salário em ⚙️ Conexões para estimar o saldo de cada conta.</p>';
+      box.innerHTML = '<p class="chart-empty">Configure a ponte do Salário em ☰ Mais → ⚙️ Conexões para estimar o saldo de cada conta.</p>';
       hidePill();
       return;
     }
     const nowD = new Date();
-    const ym = SalroCalc.ymOf(nowD);
+    const ym = periodoAtual().key;
     const m = SalroCalc.msjMonthYm(st.resp.data.data, ym);
     if (!m.employees.length) {
       box.innerHTML = '<p class="chart-empty">Sem funcionários no backup do Salário.</p>';
@@ -2672,19 +3169,19 @@ if (typeof document !== 'undefined') (() => {
          passam 0 e não mudam. */
       const isPrincipal = e.id === 'principal';
       const deb = isPrincipal ? wiseDebitoAtual(ym) : { remessas: 0, adicoes: 0, total: 0, hasActs: false };
-      const est = SalroCalc.bancoEstimativa(e.hasSnap ? e.net : null, all.filter((s) => s.emp === e.id), ym, deb.total);
+      const est = SalroCalc.bancoEstimativa(e.hasSnap ? e.net : null, all.filter((s) => s.emp === e.id), ym, deb.total, cycleCloseDay());
       if (est.estimativa != null) { totalEst += est.estimativa; anyEst = true; }
       if (est.nSaques > 0) anySaque = true;
       return '<div class="banco-person">' +
         '<div class="app-list-title">' + escHtml(e.name) + '</div>' +
-        '<div class="bill-row"><span class="bill-name">Entrou (líquido do mês)</span><span class="bill-meta">' +
+        '<div class="bill-row"><span class="bill-name">Entrou (líquido · ' + periodoTexto() + ')</span><span class="bill-meta">' +
           (est.liquido != null ? SalroCalc.fmtJPY(est.liquido) : '— (sem cálculo no app)') + '</span></div>' +
-        '<div class="bill-row"><span class="bill-name">Saques no mês</span><span class="bill-meta' + mCls(est.totalSaques, 'out') + '">' +
+        '<div class="bill-row"><span class="bill-name">Saques no período</span><span class="bill-meta' + mCls(est.totalSaques, 'out') + '">' +
           (est.nSaques > 0
             ? '−' + SalroCalc.fmtJPY(est.totalSaques) + ' · ' + est.nSaques + (est.nSaques === 1 ? ' lançamento' : ' lançamentos')
             : SalroCalc.fmtJPY(0)) + '</span></div>' +
         (deb.total > 0
-          ? '<div class="bill-row"><span class="bill-name">Wise no mês</span><span class="bill-meta' + mCls(deb.total, 'out') + '">−' + SalroCalc.fmtJPY(deb.total) + '</span></div>' +
+          ? '<div class="bill-row"><span class="bill-name">Wise no período</span><span class="bill-meta' + mCls(deb.total, 'out') + '">−' + SalroCalc.fmtJPY(deb.total) + '</span></div>' +
             (deb.hasActs && deb.adicoes > 0
               ? '<div class="bill-row sub"><span class="bill-name">↳ envios ao Brasil</span><span class="bill-meta' + mCls(deb.remessas, 'out') + '">' + SalroCalc.fmtJPY(deb.remessas) + '</span></div>' +
                 '<div class="bill-row sub"><span class="bill-name">↳ dinheiro adicionado</span><span class="bill-meta' + mCls(deb.adicoes, 'out') + '">' + SalroCalc.fmtJPY(deb.adicoes) + '</span></div>'
@@ -2739,7 +3236,6 @@ if (typeof document !== 'undefined') (() => {
   function openSheet(id) {
     const s = document.getElementById(id);
     if (!s) return;
-    closeDrawer();
     document.querySelectorAll('.sheet').forEach((x) => { x.classList.remove('open'); x.hidden = true; });
     s.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('open')));
@@ -2749,38 +3245,59 @@ if (typeof document !== 'undefined') (() => {
   function closeSheets() {
     document.querySelectorAll('.sheet.open').forEach((x) => x.classList.remove('open'));
     setTimeout(() => document.querySelectorAll('.sheet').forEach((x) => { x.hidden = true; }), 260);
-    if (!$('drawer').classList.contains('open')) { showBackdrop(false); document.body.classList.remove('no-scroll'); }
+    showBackdrop(false); document.body.classList.remove('no-scroll');
   }
-  function openDrawer() {
-    $('drawer').classList.add('open');
-    $('drawer').setAttribute('aria-hidden', 'false');
-    showBackdrop(true);
-    document.body.classList.add('no-scroll');
+  /* Abas embaixo (2026-12-20): Hoje, Vida, Apps, Mais — a gaveta
+     morreu. Trocar de aba fecha qualquer folha aberta e volta ao
+     topo da aba (toca, resolve, volta — sem rolagem infinita). */
+  function gotoTab(nome, scrollToId) {
+    document.querySelectorAll('.tab-page').forEach((p) => { p.hidden = p.id !== 'tab-' + nome; });
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      const ativa = b.getAttribute('data-tab') === nome;
+      b.classList.toggle('ativa', ativa);
+      if (ativa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    closeSheets();
+    if (scrollToId) {
+      const el = document.getElementById(scrollToId);
+      if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 60);
+    } else window.scrollTo(0, 0);
   }
-  function closeDrawer() {
-    $('drawer').classList.remove('open');
-    $('drawer').setAttribute('aria-hidden', 'true');
+  function openSheetAnchor(spec) {
+    const [sheetId, anchor] = String(spec).split(':');
+    openSheet(sheetId);
+    if (anchor) setTimeout(() => {
+      const el = document.getElementById(anchor);
+      if (el) el.scrollIntoView({ block: 'start' });
+    }, 340);
   }
   function wirePanels() {
-    $('menuBtn').addEventListener('click', openDrawer);
-    $('drawerClose').addEventListener('click', () => { closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); });
-    document.querySelectorAll('.drawer-item[data-sheet]').forEach((b) => {
-      b.addEventListener('click', () => openSheet(b.getAttribute('data-sheet')));
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => gotoTab(b.getAttribute('data-tab')));
+    });
+    document.querySelectorAll('[data-goto-tab]').forEach((b) => {
+      b.addEventListener('click', () => gotoTab(b.getAttribute('data-goto-tab'), b.getAttribute('data-scroll-to')));
     });
     document.querySelectorAll('[data-open-sheet]').forEach((b) => {
       b.addEventListener('click', () => openSheet(b.getAttribute('data-open-sheet')));
     });
-    $('drawerSync').addEventListener('click', () => { closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); syncAll(true); });
+    document.querySelectorAll('[data-open-anchor]').forEach((b) => {
+      b.addEventListener('click', () => openSheetAnchor(b.getAttribute('data-open-anchor')));
+    });
+    const maisSync = $('maisSync');
+    if (maisSync) maisSync.addEventListener('click', () => syncAll(true));
     document.querySelectorAll('.sheet [data-close]').forEach((b) => b.addEventListener('click', closeSheets));
-    $('backdrop').addEventListener('click', () => { closeSheets(); closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); closeDrawer(); showBackdrop(false); document.body.classList.remove('no-scroll'); } });
+    $('backdrop').addEventListener('click', () => { closeSheets(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
   }
 
   /* ---------- Hub: nós → painéis ---------- */
   function wireHub() {
     document.querySelectorAll('.hub-node').forEach((n) => {
       const go = () => {
-        openSheet(n.getAttribute('data-target'));
+        const alvo = n.getAttribute('data-target');
+        if (alvo && alvo.indexOf('tab-') === 0) { gotoTab(alvo.slice(4)); return; }
+        openSheet(alvo);
         /* esferas-atalho (faísca, Anuais) rolam a folha até o bloco */
         const anchor = n.getAttribute('data-anchor');
         if (anchor) setTimeout(() => {
@@ -2795,6 +3312,85 @@ if (typeof document !== 'undefined') (() => {
 
   /* ---------- Inicialização ---------- */
   let inited = false;
+  /* ---- Cartão do ciclo (⚙️ Configurações) ---- */
+  function fillCycleForm() {
+    const cs = $('cfgCycleStartDay'), cd = $('cfgCycleCloseDay');
+    if (!cs || !cd) return;
+    cs.value = cycleStartDay() || '';
+    cd.value = cycleCloseDay() || '';
+    renderCycleExample();
+    const st = $('cfgCycleStatus');
+    if (st) st.textContent = cycleCloseDay()
+      ? 'Hoje vale o seu ciclo: começa dia ' + cycleStartDay() + ', fecha dia ' + cycleCloseDay() +
+        ' — período de agora: ' + periodoAtual().label + '.'
+      : 'Hoje vale o mês do calendário (dia 1 ao último dia) — período de agora: ' + periodoAtual().label + '.';
+  }
+  function renderCycleExample(source) {
+    const el = $('cfgCycleExample'), cs = $('cfgCycleStartDay'), cd = $('cfgCycleCloseDay');
+    if (!el || !cs || !cd) return;
+    if (source === 'start') {
+      const sv = parseInt(cs.value, 10);
+      if (sv >= 1 && sv <= 31) cd.value = SalroCalc.cycleCloseDayForStart(sv);
+      else if (!String(cs.value).trim()) cd.value = '';
+    } else if (source === 'close') {
+      const cv = parseInt(cd.value, 10);
+      if (cv >= 1 && cv <= 31) cs.value = SalroCalc.cycleStartDayForClose(cv);
+      else if (!String(cd.value).trim()) cs.value = '';
+    }
+    const v = parseInt(cd.value, 10);
+    if (!(v >= 1 && v <= 31)) {
+      el.textContent = 'Sem dias escolhidos: vale o mês do calendário, do dia 1 ao último dia do mês.';
+      return;
+    }
+    const d = new Date();
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const per = SalroCalc.periodOfDate(iso, v);
+    const MESES_N = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    el.textContent = 'Exemplo: começando no dia ' + SalroCalc.cycleStartDayForClose(v) +
+      ' e fechando no dia ' + v + ', o período de agora vai de ' +
+      (+per.start.slice(8, 10)) + ' de ' + MESES_N[+per.start.slice(5, 7) - 1] +
+      ' a ' + (+per.end.slice(8, 10)) + ' de ' + MESES_N[+per.end.slice(5, 7) - 1] +
+      '. Um lançamento do dia de início já entra no período novo.';
+  }
+  function setCycleCloseDay(v) {
+    if (v) {
+      store.setRaw(LS.cycleCloseDay, String(v));
+      store.setRaw(LS.cycleStartDay, String(SalroCalc.cycleStartDayForClose(v)));
+    } else {
+      try { localStorage.removeItem(LS.cycleCloseDay); localStorage.removeItem(LS.cycleStartDay); } catch (e) {}
+    }
+    fillCycleForm();
+    renderAll(lastEff || { sal: cachedState(LS.cacheSal), ir: cachedState(LS.cacheIr), rec: cachedState(LS.cacheRec), ven: cachedState(LS.cacheVen) });
+    const st = $('cfgCycleStatus');
+    if (st) st.textContent = (v
+      ? '✔️ Seu mês: começa dia ' + SalroCalc.cycleStartDayForClose(v) + ', fecha dia ' + v + ' — os totais agora somam nesse período (' + periodoAtual().label + ').'
+      : '✔️ Voltou pro mês do calendário (dia 1 ao último dia) — período de agora: ' + periodoAtual().label + '.');
+  }
+  function wireCycleCard() {
+    const cs = $('cfgCycleStartDay'), cd = $('cfgCycleCloseDay');
+    if (!cs || !cd) return;
+    cs.addEventListener('input', () => renderCycleExample('start'));
+    cd.addEventListener('input', () => renderCycleExample('close'));
+    const save = $('cfgSaveCycle'), clear = $('cfgClearCycle');
+    if (save) save.addEventListener('click', () => {
+      const rawStart = String(cs.value || '').trim(), rawClose = String(cd.value || '').trim();
+      if (!rawStart && !rawClose) { setCycleCloseDay(null); return; }
+      const sv = parseInt(rawStart, 10), v = parseInt(rawClose, 10);
+      const okStart = sv >= 1 && sv <= 31 && String(sv) === rawStart.replace(/^0+/, '');
+      const okClose = v >= 1 && v <= 31 && String(v) === rawClose.replace(/^0+/, '');
+      if ((rawStart && !okStart) || (rawClose && !okClose)) {
+        window.alert('Digite dias de 1 a 31 — ou deixe vazio pro mês do calendário.');
+        return;
+      }
+      if (okStart && okClose && SalroCalc.cycleCloseDayForStart(sv) !== v) {
+        window.alert('O início é o dia seguinte ao fechamento (ex.: começa 26, fecha 25). Ajuste um dos dois.');
+        return;
+      }
+      setCycleCloseDay(okClose ? v : SalroCalc.cycleCloseDayForStart(sv));
+    });
+    if (clear) clear.addEventListener('click', () => setCycleCloseDay(null));
+    fillCycleForm();
+  }
   function init() {
     if (inited) return;
     inited = true;
@@ -2806,6 +3402,7 @@ if (typeof document !== 'undefined') (() => {
     $('todayLine').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     wireHub();
     wirePanels();
+    wireCycleCard();
     SalroLock.refreshSettingsUI();
     renderChecklist();
 
@@ -3152,7 +3749,7 @@ if (typeof document !== 'undefined') (() => {
           salInner: salData && salData.data ? salData.data : null,
           recData: inner('rec'), irData: inner('ir'), venData: inner('ven'),
           remessas: mergedRemessas().list, comprovantes: loadComprovantes(),
-          anuais: loadAnuais(), now: new Date()
+          anuais: loadAnuais(), now: new Date(), cycleCloseDay: cycleCloseDay()
         });
         const bytes = SalroCalc.buildXlsx(sheets);
         const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

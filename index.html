@@ -4,26 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Salro Central</title>
-<meta name="theme-color" content="#091835">
+<meta name="theme-color" content="#F7F3EA">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="IMG_6772.png" type="image/png">
-<link rel="apple-touch-icon" href="IMG_6773.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
+<!-- salro-olho-valores:inicio -->
+<script>try{if(localStorage.getItem('salro-valores-ocultos')==='1')document.documentElement.classList.add('salro-ocultando-inicio')}catch(e){}</script>
+<style>
+html.salro-ocultando-inicio body{opacity:0}
+.salro-eye-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 11px;border-radius:999px;border:1px solid rgba(127,127,127,.5);background:rgba(255,255,255,.94);color:#091835;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;flex:none}
+.salro-eye-btn svg{width:20px;height:20px;flex:none}
+.salro-eye-btn:focus-visible{outline:3px solid #CD9264;outline-offset:2px}
+header.topbar,header.top,.hub-title-row,header>div{flex-wrap:wrap;row-gap:8px}
+body.salro-valores-ocultos input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.salro-valores-ocultos textarea,body.salro-valores-ocultos select{-webkit-text-security:disc;text-security:disc;filter:blur(5px)}
+body.salro-valores-ocultos :is(canvas:not(#qrCanvas),.bars,.barTrack,.catbar-track,.alloc-track,.meta-track,.prov-chart,.mc-bars,.propbar,.barra,.vida-nivel-track,progress,meter){filter:blur(7px)}
+body.salro-valores-ocultos svg[role="img"]:not(#hubSvg){filter:blur(7px)}
+body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
+@media (prefers-reduced-motion:no-preference){.salro-eye-btn{transition:transform .15s ease}.salro-eye-btn:active{transform:scale(.97)}}
+</style>
+<noscript><style>html.salro-ocultando-inicio body{opacity:1}</style></noscript>
+<!-- salro-olho-valores:fim-head -->
 </head>
 <body>
 <header class="hub-head">
   <div class="hub-title">
     <div class="hub-title-row">
-      <button type="button" id="menuBtn" class="menu-btn" aria-label="Abrir o menu">☰ <span class="menu-label">Menu</span></button>
       <div class="hub-title-text">
         <h1><span class="wm-spark" aria-hidden="true">✦</span>Salro <span class="accent">Central</span></h1>
         <p id="todayLine">—</p>
       </div>
       <span id="syncPill" class="sync-pill" hidden></span>
     </div>
-    <div id="demoBanner" class="demo-banner" hidden>⚠ MODO DEMONSTRAÇÃO — dados fictícios, só para ver o desenho. Configure as pontes em ⚙️ Conexões para ver os seus dados.</div>
+    <div id="demoBanner" class="demo-banner" hidden>⚠ MODO DEMONSTRAÇÃO — dados fictícios, só para ver o desenho. Configure as pontes em Mais → ⚙️ Conexões para ver os seus dados.</div>
   </div>
 
   <!-- HUB v3.0.0: a Árvore dos Mundos — a árvore-cérebro do logo da
@@ -35,6 +51,19 @@
        Coração no tronco = Painel da Vida; faísca no topo = meta
        Liberdade; raízes = Senhas e Conexões; tocar no tronco abre as
        Configurações. -->
+</header>
+
+<div id="backdrop" class="backdrop" hidden></div>
+
+<main>
+  <!-- ABAS (redistribuicao 2026-12-20): Hoje, Vida, Apps, Mais.
+       A gaveta de 11 itens morreu; cada item dela mora numa aba:
+       Hoje->Hoje, Painel da Vida->Vida, Salario/Remessas/Meu IR/
+       Recibos/Vendas->Apps (janelinha abre a folha de sempre),
+       Checklist/Cofre/Configuracoes/Conexoes->Mais. As folhas de
+       detalhe continuam as mesmas, com os mesmos dados. -->
+  <section class="tab-page" id="tab-hoje" aria-label="Hoje">
+    <div class="identidade-faixa">
   <div class="hub-map-wrap">
   <svg id="hubSvg" viewBox="0 0 360 430" role="img" aria-label="Árvore dos Mundos da Salro: cada fruto abre uma área da Central">
     <defs>
@@ -144,18 +173,18 @@
 
     <!-- seiva de luz: partículas subindo pelos ramos (só opacity/transform) -->
     <g class="tree-sap" aria-hidden="true">
-      <circle class="sap" cx="180" cy="356" r="1.7" style="animation-delay:0s"/>
-      <circle class="sap" cx="196" cy="298" r="1.4" style="animation-delay:2.2s"/>
-      <circle class="sap" cx="168" cy="152" r="1.5" style="animation-delay:4.5s"/>
-      <circle class="sap" cx="122" cy="122" r="1.3" style="animation-delay:1.4s"/>
-      <circle class="sap" cx="240" cy="120" r="1.3" style="animation-delay:6.1s"/>
-      <circle class="sap" cx="94" cy="196" r="1.4" style="animation-delay:3.3s"/>
-      <circle class="sap" cx="268" cy="212" r="1.4" style="animation-delay:7.4s"/>
-      <circle class="sap" cx="186" cy="64" r="1.5" style="animation-delay:5.2s"/>
-      <circle class="sap" cx="152" cy="242" r="1.2" style="animation-delay:8.6s"/>
-      <circle class="sap" cx="222" cy="322" r="1.3" style="animation-delay:9.8s"/>
-      <circle class="sap" cx="206" cy="402" r="1.2" style="animation-delay:1s"/>
-      <circle class="sap" cx="156" cy="404" r="1.2" style="animation-delay:6.8s"/>
+      <circle class="sap" cx="180" cy="356" r="1.7"/>
+      <circle class="sap" cx="196" cy="298" r="1.4"/>
+      <circle class="sap" cx="168" cy="152" r="1.5"/>
+      <circle class="sap" cx="122" cy="122" r="1.3"/>
+      <circle class="sap" cx="240" cy="120" r="1.3"/>
+      <circle class="sap" cx="94" cy="196" r="1.4"/>
+      <circle class="sap" cx="268" cy="212" r="1.4"/>
+      <circle class="sap" cx="186" cy="64" r="1.5"/>
+      <circle class="sap" cx="152" cy="242" r="1.2"/>
+      <circle class="sap" cx="222" cy="322" r="1.3"/>
+      <circle class="sap" cx="206" cy="402" r="1.2"/>
+      <circle class="sap" cx="156" cy="404" r="1.2"/>
     </g>
 
     <!-- TRONCO: tocar abre as Configurações (a área de toque fica
@@ -176,7 +205,7 @@
     </g>
 
     <!-- HOJE: esfera do dia, no ramo central -->
-    <g class="hub-node tree-node" data-target="sheet-hoje" tabindex="0" role="button" aria-label="Abrir o painel Hoje — atenção e resumo do dia">
+    <g class="hub-node tree-node" data-target="tab-hoje" tabindex="0" role="button" aria-label="Abrir o painel Hoje — atenção e resumo do dia">
       <circle cx="180" cy="118" r="28" class="map-node-hit"/>
       <circle cx="180" cy="118" r="15" class="tree-halo" fill="#F3C3CD"/>
       <circle cx="180" cy="118" r="17" class="tree-ring"/>
@@ -188,7 +217,7 @@
     <!-- REMESSAS: ramo superior esquerdo -->
     <g class="hub-node tree-node" data-target="sheet-remessas" tabindex="0" role="button" aria-label="Abrir o diário de remessas">
       <circle cx="58" cy="62" r="31" class="map-node-hit"/>
-      <circle cx="58" cy="62" r="21" class="tree-halo" fill="#BFA9EA" style="animation-delay:.8s"/>
+      <circle cx="58" cy="62" r="21" class="tree-halo" fill="#BFA9EA"/>
       <circle cx="58" cy="62" r="15" class="tree-sphere" fill="url(#gRem)"/>
       <text x="58" y="66.5" class="map-node-emoji">✈️</text>
       <text x="58" y="90" fill="#FBE5BF" class="tree-name">Remessas</text>
@@ -197,7 +226,7 @@
     <!-- SALÁRIO: ramo superior direito -->
     <g class="hub-node tree-node" data-target="sheet-salario" tabindex="0" role="button" aria-label="Abrir o painel do app Salário">
       <circle cx="302" cy="66" r="31" class="map-node-hit"/>
-      <circle cx="302" cy="66" r="21" class="tree-halo" fill="#A9DCAE" style="animation-delay:1.7s"/>
+      <circle cx="302" cy="66" r="21" class="tree-halo" fill="#A9DCAE"/>
       <circle cx="302" cy="66" r="15" class="tree-sphere" fill="url(#gSal)"/>
       <text x="302" y="70.5" class="map-node-emoji">🌳</text>
       <text x="302" y="94" fill="#FBE5BF" class="tree-name">Salário</text>
@@ -206,7 +235,7 @@
     <!-- MEU IR: ramo médio esquerdo -->
     <g class="hub-node tree-node" data-target="sheet-ir" tabindex="0" role="button" aria-label="Abrir o painel do app Meu IR">
       <circle cx="40" cy="168" r="31" class="map-node-hit"/>
-      <circle cx="40" cy="168" r="21" class="tree-halo" fill="#AECFEE" style="animation-delay:2.6s"/>
+      <circle cx="40" cy="168" r="21" class="tree-halo" fill="#AECFEE"/>
       <circle cx="40" cy="168" r="15" class="tree-sphere" fill="url(#gIr)"/>
       <text x="40" y="172.5" class="map-node-emoji">📊</text>
       <text x="40" y="196" fill="#FBE5BF" class="tree-name">Meu IR</text>
@@ -215,7 +244,7 @@
     <!-- RECIBOS: ramo médio direito (alerta: selo de vencidas) -->
     <g class="hub-node tree-node" data-target="sheet-recibos" tabindex="0" role="button" aria-label="Abrir o painel do app Recibos JP">
       <circle cx="322" cy="172" r="31" class="map-node-hit"/>
-      <circle cx="322" cy="172" r="21" class="tree-halo" fill="#F0C078" style="animation-delay:3.4s"/>
+      <circle cx="322" cy="172" r="21" class="tree-halo" fill="#F0C078"/>
       <circle cx="322" cy="172" r="18" class="tree-ring"/>
       <circle cx="322" cy="172" r="15" class="tree-sphere" fill="url(#gRec)"/>
       <text x="322" y="176.5" class="map-node-emoji">🧾</text>
@@ -240,7 +269,7 @@
     <!-- VENDAS: ramo inferior esquerdo -->
     <g class="hub-node tree-node" data-target="sheet-vendas" tabindex="0" role="button" aria-label="Abrir o painel do app Salro Vendas">
       <circle cx="66" cy="282" r="31" class="map-node-hit"/>
-      <circle cx="66" cy="282" r="21" class="tree-halo" fill="#EFD27E" style="animation-delay:4.2s"/>
+      <circle cx="66" cy="282" r="21" class="tree-halo" fill="#EFD27E"/>
       <circle cx="66" cy="282" r="15" class="tree-sphere" fill="url(#gVen)"/>
       <text x="66" y="286.5" class="map-node-emoji">💰</text>
       <text x="66" y="310" fill="#FBE5BF" class="tree-name">Vendas</text>
@@ -249,7 +278,7 @@
     <!-- CHECKLIST: ramo inferior direito (alerta: selo de urgentes) -->
     <g class="hub-node tree-node" data-target="sheet-checklist" tabindex="0" role="button" aria-label="Abrir o checklist Minha vida no Japão">
       <circle cx="296" cy="286" r="31" class="map-node-hit"/>
-      <circle cx="296" cy="286" r="21" class="tree-halo" fill="#93DCCB" style="animation-delay:5s"/>
+      <circle cx="296" cy="286" r="21" class="tree-halo" fill="#93DCCB"/>
       <circle cx="296" cy="286" r="18" class="tree-ring"/>
       <circle cx="296" cy="286" r="15" class="tree-sphere" fill="url(#gChk)"/>
       <text x="296" y="290.5" class="map-node-emoji">✅</text>
@@ -260,7 +289,7 @@
     <!-- ANUAIS PREVISTAS: fruto novo do ramo jovem (direito inferior) -->
     <g class="hub-node tree-node tree-anuais" data-target="sheet-vida" data-anchor="anuaisCard" tabindex="0" role="button" aria-label="Abrir as Anuais Previstas no Painel da Vida">
       <circle cx="238" cy="348" r="29" class="map-node-hit"/>
-      <circle cx="238" cy="348" r="17" class="tree-halo" fill="#82D8D2" style="animation-delay:5.7s"/>
+      <circle cx="238" cy="348" r="17" class="tree-halo" fill="#82D8D2"/>
       <circle cx="238" cy="348" r="14.5" class="tree-ring"/>
       <circle cx="238" cy="348" r="12" class="tree-sphere" fill="url(#gAnu)"/>
       <text x="238" y="352" class="map-node-emoji" style="font-size:10.5px">🗓</text>
@@ -285,48 +314,116 @@
     </g>
   </svg>
   </div>
-  <p class="hub-hint">Toque num fruto da árvore para abrir o painel — ou no menu ☰, no canto.</p>
-</header>
-
-<!-- MENU LATERAL -->
-<nav id="drawer" class="drawer" aria-label="Menu da Central" aria-hidden="true">
-  <div class="drawer-head">
-    <span class="drawer-title"><span class="wm-spark" aria-hidden="true">✦</span> Salro Central</span>
-    <button type="button" class="sheet-close" id="drawerClose" aria-label="Fechar o menu">✕</button>
-  </div>
-  <p class="drawer-version"><span class="version-tag">v3.1.3</span></p>
-  <button type="button" class="drawer-item" data-sheet="sheet-hoje">📅 Hoje — atenção e resumo</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-vida">📈 Painel da Vida — todos os apps</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-salario">🌳 Salário</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-remessas">✈️ Remessas Japão → Brasil</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-ir">📊 Meu IR · Investimentos</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-recibos">🧾 Recibos</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-vendas">💰 Vendas</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-checklist">✅ Checklist — Minha vida no Japão</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-cofre">🔐 Cofre de senhas</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-config">⚙️ Configurações — pontes e manual</button>
-  <button type="button" class="drawer-item" data-sheet="sheet-conexoes">⚙️ Conexões</button>
-  <hr class="sep">
-  <button type="button" class="drawer-item" id="drawerSync">↻ Sincronizar agora</button>
-  <p class="drawer-foot">Os apps continuam independentes — aqui é só o resumo.<br>Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.<br>Salro Central v3.1.3</p>
-</nav>
-<div id="backdrop" class="backdrop" hidden></div>
-
-<main>
-  <!-- PAINEL: HOJE -->
-  <div class="sheet" id="sheet-hoje" hidden role="dialog" aria-label="Hoje">
-    <div class="sheet-head"><h2>📅 Hoje</h2><button type="button" class="sheet-close" data-close aria-label="Fechar">✕</button></div>
-    <div class="sheet-body">
-      <div class="glass-card">
-        <h3 class="card-title">⚠ Precisa de atenção</h3>
-        <div id="hojeAlertas"><p class="chart-empty">Carregando…</p></div>
+      <div class="vida-pontos">
+        <span class="vida-ponto" id="pontoJapao"><span class="ponto-luz" aria-hidden="true"></span>🇯🇵 Japão <small id="pontoJapaoEstado">sem leitura ainda</small></span>
+        <span class="vida-ponto" id="pontoBrasil"><span class="ponto-luz" aria-hidden="true"></span>🇧🇷 Brasil <small id="pontoBrasilEstado">sem leitura ainda</small></span>
       </div>
-      <div class="glass-card">
-        <h3 class="card-title">✦ Seu mês em resumo</h3>
-        <div id="hojeResumo"><p class="chart-empty">Carregando…</p></div>
+      <p class="hub-hint">A árvore da Salro, agora em faixa: os pontos acendem onde há vida lida. Toque num fruto ou use as abas embaixo.</p>
+    </div>
+    <div class="glass-card destaque progresso-card" id="progressoCard">
+      <h2 class="progresso-pergunta">📈 A vida está progredindo?</h2>
+      <div id="progressoResposta"><p class="chart-empty">Carregando…</p></div>
+      <p class="progresso-fresco" id="progressoAtualizado"></p>
+    </div>
+    <!-- Caixa de decisões + diário (estudo 9 sites, 2026-12-20):
+         1 pergunta por vez, 2 botões grandes; a Central só lê e
+         roteia pro dono do registro — nunca marca conta como paga
+         (isso é do Recibos). Diário = o que as fontes registraram. -->
+    <div class="glass-card decisao-card" id="decisaoCard" hidden>
+      <h3 class="card-title">✦ Uma decisão de cada vez</h3>
+      <div id="decisaoCorpo"></div>
+    </div>
+    <div class="janelinhas" role="group" aria-label="Janelinhas do dia">
+      <button type="button" class="janelinha" data-goto-tab="hoje" data-scroll-to="hojeAlertasCard"><span class="quad quad-atencao" aria-hidden="true"></span><span class="janelinha-nome">⚠ Atenção</span><span class="janelinha-valor" id="winAtencao">—</span><span class="janelinha-sub">vencido ou vencendo já</span></button>
+      <button type="button" class="janelinha" data-open-sheet="sheet-recibos"><span class="quad quad-conta" aria-hidden="true"></span><span class="janelinha-nome">🧾 Contas</span><span class="janelinha-valor" id="winContas">—</span><span class="janelinha-sub">a vencer em 7 dias</span></button>
+      <button type="button" class="janelinha" data-open-sheet="sheet-checklist"><span class="quad quad-vencimento" aria-hidden="true"></span><span class="janelinha-nome">✅ Checklist</span><span class="janelinha-valor" id="winChecklist">—</span><span class="janelinha-sub">itens pendentes</span></button>
+      <button type="button" class="janelinha" data-open-anchor="sheet-vida:anuaisCard"><span class="quad quad-vencimento" aria-hidden="true"></span><span class="janelinha-nome">🗓 Anuais</span><span class="janelinha-valor" id="winAnuais">—</span><span class="janelinha-sub">cobrança perto (estimativa)</span></button>
+    </div>
+    <div class="glass-card" id="diarioCard">
+      <h3 class="card-title">🗓 O que mudou</h3>
+      <p class="fineprint top">História do que as fontes registraram — a Central só lê, não registra. ¥ e R$ em linhas separadas, nunca somados.</p>
+      <div id="diarioCorpo"><p class="chart-empty">Carregando…</p></div>
+    </div>
+    <div class="glass-card" id="hojeCalendarioCard">
+      <h3 class="card-title">📅 Calendário do mês</h3>
+      <div id="hojeCalendario"><p class="chart-empty">Carregando…</p></div>
+      <p class="cal-legenda"><span class="quad quad-conta" aria-hidden="true"></span> conta <span class="quad quad-vencimento" aria-hidden="true"></span> vencimento <span class="quad quad-atencao" aria-hidden="true"></span> atenção</p>
+      <div id="hojeDiaDetalhe"></div>
+    </div>
+    <div class="glass-card" id="hojeAlertasCard">
+      <h3 class="card-title">⚠ Precisa de atenção</h3>
+      <div id="hojeAlertas"><p class="chart-empty">Carregando…</p></div>
+    </div>
+    <div class="glass-card">
+      <h3 class="card-title">✦ Seu período em resumo</h3>
+      <div id="hojeResumo"><p class="chart-empty">Carregando…</p></div>
+    </div>
+  </section>
+
+  <section class="tab-page" id="tab-vida" hidden aria-label="Vida">
+    <div class="vida-cartoes">
+      <button type="button" class="vida-cartao destaque" data-open-anchor="sheet-vida:vidaYen" aria-label="Abrir o detalhe do Japão em ienes">
+        <span class="vida-cartao-nome">🇯🇵 Japão · ¥</span>
+        <span class="vida-cartao-valor" id="vidaCardYenValor">—</span>
+        <span class="vida-cartao-sub" id="vidaCardYenSub">sem leitura ainda</span>
+        <span class="vida-cartao-abrir">Tocar para o detalhe →</span>
+      </button>
+      <button type="button" class="vida-cartao destaque" data-open-anchor="sheet-vida:vidaBrl" aria-label="Abrir o detalhe do Brasil em reais">
+        <span class="vida-cartao-nome">🇧🇷 Brasil · R$</span>
+        <span class="vida-cartao-valor" id="vidaCardBrlValor">—</span>
+        <span class="vida-cartao-sub" id="vidaCardBrlSub">sem leitura ainda</span>
+        <span class="vida-cartao-abrir">Tocar para o detalhe →</span>
+      </button>
+    </div>
+    <p class="fineprint top">¥ e R$ sempre separados, sem conversão e sem soma entre moedas.</p>
+    <button type="button" class="glass-card vida-nivel-card" data-open-anchor="sheet-vida:medidorNivel" aria-label="Abrir o medidor de nível de riqueza">
+      <span class="card-title">✦ Nível de riqueza</span>
+      <span class="vida-nivel-nome" id="vidaNivelNome">—</span>
+      <span class="vida-nivel-track"><span class="vida-nivel-fill" id="vidaNivelFill"></span></span>
+      <span class="vida-nivel-sub" id="vidaNivelSub">Sem leitura, nenhum valor é inventado.</span>
+    </button>
+    <div class="janelinhas">
+      <button type="button" class="janelinha" data-open-sheet="sheet-vida"><span class="janelinha-nome">📈 Painel da Vida</span><span class="janelinha-sub">todos os apps, ¥ e R$ separados</span></button>
+      <button type="button" class="janelinha" data-open-anchor="sheet-vida:anuaisCard"><span class="janelinha-nome">🗓 Anuais previstas</span><span class="janelinha-sub">despesas do ano (estimativa)</span></button>
+      <button type="button" class="janelinha" data-open-sheet="sheet-remessas"><span class="janelinha-nome">✈️ Remessas</span><span class="janelinha-valor" id="winRemessasVida">—</span><span class="janelinha-sub">Japão → Brasil</span></button>
+      <button type="button" class="janelinha" data-goto-tab="apps"><span class="janelinha-nome">✦ Apps da Salro</span><span class="janelinha-sub">a porta da Suite</span></button>
+    </div>
+  </section>
+
+  <section class="tab-page" id="tab-apps" hidden aria-label="Apps">
+    <p class="fineprint top">Cada app cuida de uma pergunta. A Central só junta e mostra — quem registra é cada app. Toque numa janelinha para ver a folha daquele app aqui dentro.</p>
+    <div class="janelinhas apps-grade">
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-salario"><span class="janelinha-nome">🌳 Salário</span><span class="janelinha-valor" id="winSalario">—</span><span class="janelinha-sub">quanto eu ganho (¥)</span></button>
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-recibos"><span class="janelinha-nome">🧾 Recibos</span><span class="janelinha-valor" id="winRecibos">—</span><span class="janelinha-sub">pra onde foi (¥)</span></button>
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-ir"><span class="janelinha-nome">📊 Meu IR</span><span class="janelinha-valor" id="winIr">—</span><span class="janelinha-sub">quanto eu tenho (R$)</span></button>
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-vendas"><span class="janelinha-nome">💰 Vendas</span><span class="janelinha-valor" id="winVendas">—</span><span class="janelinha-sub">o negócio se paga? (R$)</span></button>
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-remessas"><span class="janelinha-nome">✈️ Remessas</span><span class="janelinha-valor" id="winRemessas">—</span><span class="janelinha-sub">Japão → Brasil (¥ enviados)</span></button>
+      <button type="button" class="janelinha app-janelinha" data-open-sheet="sheet-vida"><span class="janelinha-nome">📈 Painel da Vida</span><span class="janelinha-sub">o resumo de tudo</span></button>
+    </div>
+    <div class="glass-card">
+      <h3 class="card-title">✦ Abrir o app direto</h3>
+      <div class="suite-grid">
+        <a class="suite-item" href="https://regesmassao.github.io/meu-salario-japao/" target="_blank" rel="noopener">🌳 Salário<small>Quanto eu ganho</small></a>
+        <a class="suite-item" href="https://regesmassao.github.io/-meus-recibos-jp/" target="_blank" rel="noopener">🧾 Recibos<small>Pra onde foi o dinheiro</small></a>
+        <a class="suite-item" href="https://regesmassao.github.io/minha-declaracao-ir/" target="_blank" rel="noopener">📊 Meu IR<small>Quanto eu tenho</small></a>
+        <a class="suite-item" href="https://regesmassao.github.io/salro-vendas/" target="_blank" rel="noopener">💰 Vendas<small>O negócio se paga?</small></a>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="tab-page" id="tab-mais" hidden aria-label="Mais">
+    <p class="fineprint top">Uso raro, fora do caminho do dia a dia.</p>
+    <div class="mais-lista">
+      <button type="button" class="mais-item" data-open-sheet="sheet-conexoes">⚙️ Conexões<span>pontes, Excel e demonstração</span></button>
+      <button type="button" class="mais-item" data-open-sheet="sheet-cofre">🔐 Cofre de senhas<span>abre o app Senhas do iPhone</span></button>
+      <button type="button" class="mais-item" data-open-sheet="sheet-config">⚙️ Configurações<span>ciclo do mês, trava, pontes e manual</span></button>
+      <button type="button" class="mais-item" data-open-sheet="sheet-checklist">✅ Checklist<span>minha vida no Japão e comprovantes</span></button>
+      <button type="button" class="mais-item" data-open-sheet="sheet-manual">📖 Manual da Central<span>guia rápido, passo a passo</span></button>
+      <button type="button" class="mais-item" id="maisSync">↻ Sincronizar agora<span>relê os outros apps pelas pontes</span></button>
+    </div>
+    <p class="fineprint">Os apps continuam independentes — aqui é só o resumo. Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.</p>
+    <p class="versao-rodape"><span class="version-tag">v3.2.1</span> Salro Central v3.2.1</p>
+  </section>
 
   <!-- PAINEL: PAINEL DA VIDA -->
   <div class="sheet" id="sheet-vida" hidden role="dialog" aria-label="Painel da Vida">
@@ -373,6 +470,21 @@
         </form>
         <p class="fineprint">Despesas que chegam uma vez por ano: a provisão (valor do ano ÷ 12) é o quanto guardar por mês pra ninguém ser pego de surpresa. Ela aparece no bloco ¥ do Painel, na linha "Provisão de anuais (estimativa)", e a "Sobra livre (estimativa)" mostra o que sobra depois dela — a Sobra oficial não muda. A lista fica salva neste aparelho e, com a ponte da Central configurada em ⚙️ Conexões, também na sua nuvem.</p>
       </div>
+      <!-- PORTA DA SUITE (adiantado 2026-12-18): a Central vira a porta
+           de entrada dos apps. Links são os mesmos já públicos nas folhas
+           de cada app. NENHUM registro foi removido nesta cópia: contas/
+           anuais/checklist só saem daqui quando o Recibos Futuro publicar
+           (senão viram duas verdades). Ver EMAGRECIMENTO.md. -->
+      <div class="glass-card" id="suiteCard">
+        <h3 class="card-title">✦ Apps da Salro</h3>
+        <p class="fineprint top">Cada app cuida de uma pergunta. A Central só junta e mostra — quem registra é cada app.</p>
+        <div class="suite-grid">
+          <a class="suite-item" href="https://regesmassao.github.io/meu-salario-japao/" target="_blank" rel="noopener">🌳 Salário<small>Quanto eu ganho</small></a>
+          <a class="suite-item" href="https://regesmassao.github.io/-meus-recibos-jp/" target="_blank" rel="noopener">🧾 Recibos<small>Pra onde foi o dinheiro</small></a>
+          <a class="suite-item" href="https://regesmassao.github.io/minha-declaracao-ir/" target="_blank" rel="noopener">📊 Meu IR<small>Quanto eu tenho</small></a>
+          <a class="suite-item" href="https://regesmassao.github.io/salro-vendas/" target="_blank" rel="noopener">💰 Vendas<small>O negócio se paga?</small></a>
+        </div>
+      </div>
       <p class="fineprint">Tudo vem do último backup na nuvem de cada app — a Central só lê, nunca escreve nos outros apps. Valores em ¥ e em R$ ficam sempre separados, sem conversão. O que um app não registra, o painel não inventa: aparece "—". Se algum valor não bater, confira se todos os recibos do mês foram lançados no app Recibos.</p>
     </div>
   </div>
@@ -388,7 +500,7 @@
         <a class="app-open" href="https://regesmassao.github.io/meu-salario-japao/" target="_blank" rel="noopener">Abrir o app →</a>
       </article>
       <div class="glass-card kpi-card">
-        <div class="kpi-label">🌳 Salário do mês · casal (¥)</div>
+        <div class="kpi-label">🌳 Salário do período · casal (¥)</div>
         <div class="kpi-value" id="kpiSalario">—</div>
         <div class="kpi-sub" id="kpiSalarioSub"></div>
         <div id="salSaldoBox"></div>
@@ -396,7 +508,7 @@
       <div class="glass-card" id="salBancoCard">
         <h3 class="card-title">🏦 Banco (Yucho) — estimativa</h3>
         <div id="salBancoBox"></div>
-        <p class="fineprint">Estimativa: líquido do mês − saques em dinheiro − Wise do mês. Os envios ao Brasil e o dinheiro adicionado na Wise abatem sozinhos da estimativa de quem tem a conta Wise, pela ponte. Saque é só dinheiro vivo — não lance saque pra cobrir uma transferência Wise, ela já abate aqui.</p>
+        <p class="fineprint">Estimativa: líquido do período − saques em dinheiro do período − Wise do período (o período aparece escrito em cada linha). Os envios ao Brasil e o dinheiro adicionado na Wise abatem sozinhos da estimativa de quem tem a conta Wise, pela ponte. Saque é só dinheiro vivo — não lance saque pra cobrir uma transferência Wise, ela já abate aqui.</p>
       </div>
     </div>
   </div>
@@ -417,12 +529,12 @@
         <div class="kpi-sub" id="kpiProventosSub"></div>
       </div>
       <div class="glass-card">
-        <h3 class="card-title">Proventos por mês · últimos 12 meses (R$)</h3>
-        <div id="chartProventos" class="chart-box"><p class="chart-empty">Configure a ponte do IR em ⚙️ Conexões.</p></div>
+        <h3 class="card-title">Proventos por mês · últimos 12 meses (R$) — recorte do Meu IR</h3>
+        <div id="chartProventos" class="chart-box"><p class="chart-empty">Configure a ponte do IR em Mais → ⚙️ Conexões.</p></div>
       </div>
       <div class="glass-card">
         <h3 class="card-title">Alocação da carteira · a custo (R$)</h3>
-        <div id="chartAlocacao" class="chart-box"><p class="chart-empty">Configure a ponte do IR em ⚙️ Conexões.</p></div>
+        <div id="chartAlocacao" class="chart-box"><p class="chart-empty">Configure a ponte do IR em Mais → ⚙️ Conexões.</p></div>
       </div>
     </div>
   </div>
@@ -440,7 +552,7 @@
         <a class="app-open" href="https://regesmassao.github.io/-meus-recibos-jp/" target="_blank" rel="noopener">Abrir o app →</a>
       </article>
       <div class="glass-card kpi-card muted">
-        <div class="kpi-label">🧾 Gasto no mês · Recibos (¥)</div>
+        <div class="kpi-label">🧾 Gasto no período · Recibos (¥)</div>
         <div class="kpi-value" id="kpiRecibosGasto">—</div>
         <div class="kpi-sub" id="kpiRecibosGastoSub">ponte não configurada</div>
       </div>
@@ -463,12 +575,12 @@
         <a class="app-open" href="https://regesmassao.github.io/salro-vendas/" target="_blank" rel="noopener">Abrir o app →</a>
       </article>
       <div class="glass-card kpi-card muted">
-        <div class="kpi-label">💰 Vendas do mês (R$)</div>
+        <div class="kpi-label">💰 Vendas do período (R$)</div>
         <div class="kpi-value" id="kpiVendasMes">—</div>
         <div class="kpi-sub" id="kpiVendasMesSub">ponte não configurada</div>
       </div>
       <div class="glass-card kpi-card muted">
-        <div class="kpi-label">💰 Lucro líquido do mês (R$)</div>
+        <div class="kpi-label">💰 Lucro líquido do período (R$)</div>
         <div class="kpi-value" id="kpiVendasLucro">—</div>
         <div class="kpi-sub" id="kpiVendasLucroSub">ponte não configurada</div>
       </div>
@@ -624,7 +736,7 @@
       </div>
     </div>
   </div>
-  <!-- PAINEL: CONFIGURAÇÕES (o tronco da árvore abre aqui) -->
+  <!-- PAINEL: CONFIGURAÇÕES (aba Mais abre aqui) -->
   <div class="sheet" id="sheet-config" hidden role="dialog" aria-label="Configurações">
     <div class="sheet-head"><h2>⚙️ Configurações</h2><button type="button" class="sheet-close" data-close aria-label="Fechar">✕</button></div>
     <div class="sheet-body">
@@ -647,13 +759,28 @@
         <p class="fineprint">A trava barra um curioso que pegue o celular já destravado: sem o PIN, a Central não abre. Ela <strong>não</strong> é criptografia — quem tiver acesso técnico ao aparelho ainda consegue ler os dados. É uma porta pro dia a dia, não um cofre de banco. Se um dia você esquecer o PIN, a própria tela da trava tem o caminho "Esqueci o PIN": ele apaga a trava e as cópias guardadas dos resumos, e a Central se monta de novo lendo os outros apps — nada se perde.</p>
       </div>
       <div class="glass-card">
+        <h3 class="card-title">🗓️ Início e fechamento do seu ciclo</h3>
+        <p class="fineprint top">Cada pessoa começa e fecha o mês num dia diferente — quem é autônomo também. Se o seu ciclo fecha, por exemplo, no dia <strong>25</strong>, o seu mês de verdade <strong>começa no dia 26 e fecha no dia 25</strong> do mês seguinte — não do dia 1 ao último dia do calendário. Escolha aqui os dois dias: o <strong>dia de início</strong> e o <strong>dia de fechamento</strong>. Mexeu num, o outro acompanha sozinho, pra nenhum dia ficar de fora nem entrar duas vezes. Se o dia não existir no mês (dia 31 em fevereiro), o ciclo fecha no último dia do mês e o seguinte começa no dia seguinte.</p>
+        <label class="conn-label" for="cfgCycleStartDay">🗓️ Dia de início do seu mês (1 a 31)</label>
+        <input id="cfgCycleStartDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Ex.: 26">
+        <label class="conn-label" for="cfgCycleCloseDay">🗓️ Dia de fechamento do seu mês (1 a 31)</label>
+        <input id="cfgCycleCloseDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Ex.: 25">
+        <p class="fineprint" id="cfgCycleExample">Sem dia escolhido: vale o mês do calendário, do dia 1 ao último dia do mês.</p>
+        <div class="conn-actions">
+          <button type="button" class="btn-accent" id="cfgSaveCycle">Salvar início e fechamento</button>
+          <button type="button" class="btn-ghost" id="cfgClearCycle">Usar o mês do calendário</button>
+        </div>
+        <p class="conn-status" id="cfgCycleStatus"></p>
+        <p class="fineprint"><strong>Onde o ciclo vale na Central:</strong> onde ela soma por mês a partir das datas — o gasto e o que saiu do Recibos, a <strong>sobra do período</strong>, o resumo do mês, o diário <strong>🗓 O que mudou</strong>, os saques e a Wise do período no banco estimado e as contas pagas dos comprovantes. O período aparece escrito na tela onde o total aparece. <strong>Onde não vale:</strong> resumo pronto de outro app não é recortado aqui — o líquido fechado do <strong>Salário</strong>, as <strong>Vendas</strong> e os proventos do <strong>Meu IR</strong> mostram o período/recorte do app dono, escrito na tela (configure o mesmo ciclo lá dentro, se quiser tudo no mesmo período). O calendário, os vencimentos e as anuais continuam nas datas reais. Fica salvo só neste aparelho: não entra na nuvem nem no backup, não muda a sincronização nem as chaves, e nenhum lançamento é apagado nem movido — só muda o agrupamento dos totais. ¥ e R$ continuam separados, nunca somados.</p>
+      </div>
+      <div class="glass-card">
         <h3 class="card-title">📖 Manual do app</h3>
-        <p class="fineprint top">O guia rápido da Central: o que cada fruto da árvore significa, onde ficam os valores e o que fazer quando uma esfera pulsa.</p>
+        <p class="fineprint top">O guia rápido da Central: o que cada aba significa, onde ficam os valores e o que fazer quando algo pede atenção.</p>
         <div class="conn-actions">
           <button type="button" class="btn-accent" data-open-sheet="sheet-manual">📖 Abrir o manual da Central</button>
         </div>
       </div>
-      <p class="fineprint">Salro Central v3.1.3 — a versão também aparece no menu ☰. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
+      <p class="fineprint">Salro Central v3.2.1 — a versão também aparece na aba ☰ Mais. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
     </div>
   </div>
 
@@ -662,15 +789,16 @@
     <div class="sheet-head"><h2>📖 Manual da Central</h2><button type="button" class="sheet-close" data-close aria-label="Fechar">✕</button></div>
     <div class="sheet-body">
       <div class="glass-card">
-        <h3 class="card-title">🌳 A árvore é o mapa</h3>
-        <p class="fineprint top">A tela inicial da Central é a árvore da Salro. Cada fruto é um mundo (um app ou uma área da vida) — toque no fruto para abrir o painel dele. As esferas são limpas de propósito: na árvore só aparecem o <strong>nome</strong> de cada mundo e os <strong>alertas</strong>; todos os valores ficam dentro dos painéis, a um toque de distância.</p>
-        <p class="fineprint">O <strong>coração</strong>, no tronco, é o Painel da Vida — o resumo de tudo. A <strong>faísca</strong> no topo é a meta Liberdade Financeira. As <strong>raízes</strong> são os fundamentos: Senhas e Conexões. Tocar no <strong>tronco</strong> abre as Configurações — é aqui que este manual mora.</p>
+        <h3 class="card-title">🌳 A árvore em faixa + as 4 abas</h3>
+        <p class="fineprint top">Ao abrir, a aba <strong>📅 Hoje</strong> mostra a árvore da Salro em faixa no topo — ela encolheu, não sumiu. Os pontos <strong>🇯🇵 Japão</strong> e <strong>🇧🇷 Brasil</strong> acendem onde há vida lida dos outros apps. Logo abaixo, a resposta de <strong>“a vida está progredindo?”</strong> e as janelinhas do dia. Embaixo ficam as 4 abas: <strong>📅 Hoje</strong>, <strong>📈 Vida</strong>, <strong>✦ Apps</strong> e <strong>☰ Mais</strong> — toque numa aba para trocar de tela, sem menu escondido.</p>
+        <p class="fineprint">Na aba <strong>📈 Vida</strong> ficam dois cartões grandes, <strong>¥ Japão</strong> e <strong>R$ Brasil</strong>, nunca somados, e a barra do nível de riqueza. Na aba <strong>✦ Apps</strong>, cada app tem uma janelinha com o número principal — toque para abrir a folha dele. Na aba <strong>☰ Mais</strong> ficam Conexões, Cofre, Configurações, Checklist e este manual. Tocar num fruto da árvore continua abrindo o painel dele.</p>
       </div>
       <div class="glass-card">
         <h3 class="card-title">🍎 Cada fruto, um mundo</h3>
-        <div class="bill-row"><span class="bill-name">📈 Painel da Vida (coração)</span><span class="bill-meta">entra, sai e sobra do mês e do ano</span></div>
-        <div class="bill-row"><span class="bill-name">✦ Liberdade (faísca)</span><span class="bill-meta">a meta de R$ 2 milhões, no Painel da Vida</span></div>
-        <div class="bill-row"><span class="bill-name">📅 Hoje</span><span class="bill-meta">o que precisa de atenção e o resumo do dia</span></div>
+        <div class="bill-row"><span class="bill-name">📈 Vida (aba)</span><span class="bill-meta">¥ Japão e R$ Brasil lado a lado, nunca somados</span></div>
+        <div class="bill-row"><span class="bill-name">✦ Nível de riqueza</span><span class="bill-meta">a meta de R$ 2 milhões, na aba Vida</span></div>
+        <p class="fineprint">No Painel da Vida, o bloco <strong>Liberdade financeira</strong> mostra o seu nível na escada (vítima → visionário), a evidência do placar do mês, o próximo portão e quantos % da meta de R$ 2 milhões você já tem. Toque num nível da escada para ler o que ele significa. O nível vem do placar mensal — a Central mostra, não decide sozinha.</p>
+        <div class="bill-row"><span class="bill-name">📅 Hoje (aba)</span><span class="bill-meta">atenção, calendário e o resumo do dia</span></div>
         <div class="bill-row"><span class="bill-name">🌳 Salário</span><span class="bill-meta">líquido do mês, saldo e o banco estimado</span></div>
         <div class="bill-row"><span class="bill-name">✈️ Remessas</span><span class="bill-meta">o diário de envios Japão → Brasil (Wise)</span></div>
         <div class="bill-row"><span class="bill-name">📊 Meu IR</span><span class="bill-meta">carteira e proventos do Brasil, em R$</span></div>
@@ -678,13 +806,23 @@
         <div class="bill-row"><span class="bill-name">💰 Vendas</span><span class="bill-meta">vendas e lucro dos produtos, em R$</span></div>
         <div class="bill-row"><span class="bill-name">✅ Checklist</span><span class="bill-meta">a lista da vida no Japão e os comprovantes</span></div>
         <div class="bill-row"><span class="bill-name">🗓 Anuais Previstas</span><span class="bill-meta">despesas do ano e a provisão do mês, no Painel da Vida</span></div>
-        <div class="bill-row"><span class="bill-name">🔐 Senhas (raiz)</span><span class="bill-meta">abre o app Senhas do iPhone</span></div>
-        <div class="bill-row"><span class="bill-name">⚙️ Conexões (raiz)</span><span class="bill-meta">as pontes que ligam os apps à Central</span></div>
+        <div class="bill-row"><span class="bill-name">🔐 Cofre (aba Mais)</span><span class="bill-meta">abre o app Senhas do iPhone</span></div>
+        <div class="bill-row"><span class="bill-name">⚙️ Conexões (aba Mais)</span><span class="bill-meta">as pontes que ligam os apps à Central</span></div>
       </div>
       <div class="glass-card">
-        <h3 class="card-title">🔔 Quando uma esfera pulsa</h3>
-        <p class="fineprint top"><strong>Selo vermelho com número</strong> é contagem: no Recibos, contas vencidas; no Checklist, itens vencendo em até 3 dias.</p>
-        <p class="fineprint"><strong>Pulso sem selo</strong> é aviso: no Hoje, algo vence em até 3 dias ou há conta vencida; nas Anuais Previstas, uma cobrança do ano está a até 2 meses de distância; nas Conexões, alguma ponte deu erro de leitura — abra a folha para ver qual. E se o <strong>coração apertar</strong> (pulso vermelho), a sobra do mês está negativa.</p>
+        <h3 class="card-title">🔔 Quadradinhos coloridos e alertas</h3>
+        <p class="fineprint top">No calendário da aba Hoje, cada dia pode ter quadradinhos: <strong>laranja</strong> é conta a vencer, <strong>violeta</strong> é vencimento do checklist e <strong>vermelho</strong> é atenção (vencido ou vencendo já). Toque no dia para ver o que é.</p>
+        <p class="fineprint">As janelinhas do Hoje contam o que pede atenção. Se a sobra do mês estiver negativa, ela aparece em <strong>vermelho</strong> no cartão ¥ da aba Vida e na resposta do topo do Hoje.</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">✦ Uma decisão de cada vez + 🗓 O que mudou (v3.2.1)</h3>
+        <p class="fineprint top">Na aba <strong>📅 Hoje</strong>, quando algo pede uma decisão, aparece <strong>uma pergunta curta com 2 botões grandes</strong> — por exemplo, uma conta vencida lida do Recibos. O botão principal abre o lugar dono do registro; <strong>Agora não</strong> esconde só aquela caixa por hoje (o alerta continua nas janelinhas e no calendário, e a pergunta volta amanhã se ainda valer). A Central <strong>nunca marca conta como paga</strong>: quem registra é o app Recibos — aqui é só o resumo.</p>
+        <p class="fineprint">Logo abaixo das janelinhas, <strong>🗓 O que mudou</strong> conta a história em linhas simples: o que entrou hoje no Recibos (em ¥, com a % do gasto do mês) e nas Vendas (em R$, com a % do bruto do mês), em linhas separadas, nunca somadas. Para comparar com a leitura de outro dia, a Central guarda neste aparelho só o resumo da última leitura (sobra e % da meta) — não é um registro novo, é a foto do resumo para contar a diferença.</p>
+      </div>
+      <div class="glass-card">
+        <h3 class="card-title">🗓️ Início e fechamento do seu ciclo (v3.2.1)</h3>
+        <p class="fineprint top">Cada pessoa começa e fecha o mês num dia diferente. Para ajustar o seu: aba <strong>☰ Mais</strong> → <strong>⚙️ Configurações</strong> → cartão <strong>🗓️ Início e fechamento do seu ciclo</strong> → digite o <strong>dia de início</strong> e o <strong>dia de fechamento</strong> (mexeu num, o outro acompanha) → confira o exemplo com as datas reais → toque em <strong>Salvar início e fechamento</strong>. Para voltar ao normal, toque em <strong>Usar o mês do calendário</strong>. Sem mexer, vale o mês do calendário (dia 1 ao último dia), como sempre foi.</p>
+        <p class="fineprint">O ciclo vale onde a Central soma por mês a partir das datas: gasto e saiu do Recibos, <strong>sobra do período</strong>, resumo do mês, diário <strong>🗓 O que mudou</strong>, saques e Wise do período e contas pagas dos comprovantes — com o período escrito na tela (ex.: 26 nov – 25 dez). Resumo pronto de outro app <strong>não é recortado aqui</strong>: Salário, Vendas e Meu IR mostram o período do app dono, escrito na tela. Calendário, vencimentos e anuais continuam nas datas reais. Nada é apagado: só muda o agrupamento. Fica salvo só neste aparelho e não muda a sincronização.</p>
       </div>
       <div class="glass-card">
         <h3 class="card-title">🔢 Valores, moedas e estimativas</h3>
@@ -693,23 +831,42 @@
       </div>
       <div class="glass-card">
         <h3 class="card-title">⚙️ Pontes: como ligar um app</h3>
-        <p class="fineprint top">Abra <strong>⚙️ Conexões</strong> (pela raiz da árvore, pelo tronco em Configurações ou pelo menu ☰) e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. A última da lista é a <strong>ponte da própria Central</strong>: ela guarda os registros que você faz aqui dentro. Link e chave ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
-        <p class="fineprint">Você está usando a <strong>Salro Central v3.1.3</strong>. Para confirmar a versão a qualquer momento, abra o menu ☰: ela aparece no selo e no rodapé.</p>
+        <p class="fineprint top">Abra a aba <strong>☰ Mais</strong> → <strong>⚙️ Conexões</strong> e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. A última da lista é a <strong>ponte da própria Central</strong>: ela guarda os registros que você faz aqui dentro. Link e chave ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
+        <p class="fineprint">Você está usando a <strong>Salro Central v3.2.1</strong>. Para confirmar a versão a qualquer momento, abra a aba <strong>☰ Mais</strong>: ela aparece no selo e no rodapé.</p>
       </div>
       <div class="glass-card">
-        <h3 class="card-title">☁️ Sincronização e a ponte da Central (v3.1.3)</h3>
+        <h3 class="card-title">☁️ Sincronização e a ponte da Central (v3.2.0)</h3>
         <p class="fineprint top">A Central <strong>puxa sozinha</strong>: toda vez que você abre o app — e ao voltar pra ele — ela relê os backups dos outros apps pelas pontes, sem você tocar em nada. O selo no topo, ao lado do título, mostra o estado: <strong>☁️ sincronizando…</strong> durante a leitura ou o envio, <strong>☁️ sincronizado · hora</strong> quando todas as pontes responderam e nada ficou pendente, e <strong>⚠️ sincronização pendente</strong> quando alguma ponte não respondeu ou há envio esperando (a Central segue mostrando a última leitura boa e tenta de novo sozinha).</p>
-        <p class="fineprint">Novo na v3.1.3: os registros que você faz <strong>dentro da Central</strong> — checklist, diário de remessas, comprovantes, despesas anuais e saques — ganharam a <strong>ponte própria da Central</strong>. Com o link e a chave dela colados em ⚙️ Conexões, eles sobem pra sua nuvem sozinhos alguns segundos depois de cada mudança (e ao sair do app), e descem ao abrir ou voltar — assim aparecem nos seus aparelhos. A junção é cuidadosa: nada é apagado por estar faltando de um lado; se o mesmo registro mudar em dois aparelhos, vale a mudança mais nova; e o que você apagar num aparelho some dos outros também. Sem a ponte configurada, nada muda: esses registros ficam só neste aparelho, como sempre. O checklist continua podendo ser exportado e importado em outro aparelho pela folha do Checklist (a importação junta os itens, sem apagar nada).</p>
+        <p class="fineprint">Novo na v3.2.0: os registros que você faz <strong>dentro da Central</strong> — checklist, diário de remessas, comprovantes, despesas anuais e saques — ganharam a <strong>ponte própria da Central</strong>. Com o link e a chave dela colados em ⚙️ Conexões, eles sobem pra sua nuvem sozinhos alguns segundos depois de cada mudança (e ao sair do app), e descem ao abrir ou voltar — assim aparecem nos seus aparelhos. A junção é cuidadosa: nada é apagado por estar faltando de um lado; se o mesmo registro mudar em dois aparelhos, vale a mudança mais nova; e o que você apagar num aparelho some dos outros também. Sem a ponte configurada, nada muda: esses registros ficam só neste aparelho, como sempre. O checklist continua podendo ser exportado e importado em outro aparelho pela folha do Checklist (a importação junta os itens, sem apagar nada).</p>
       </div>
       <div class="glass-card">
         <h3 class="card-title">🔒 A trava da Central (novo na v3.1.0)</h3>
-        <p class="fineprint top">A Central pode pedir um <strong>PIN de 4 a 6 números</strong> toda vez que abre — igual a um app de banco. Para ligar: toque no <strong>tronco</strong> da árvore (Configurações) → cartão <strong>🔒 Trava da Central</strong> → <strong>Criar o PIN da trava</strong> → digite o PIN e repita para confirmar. Se o seu iPhone oferecer o <strong>Face ID</strong> para a Central, o botão de usar o rosto aparece na mesma tela; se não oferecer, o PIN é o jeito de abrir, sem problema.</p>
+        <p class="fineprint top">A Central pode pedir um <strong>PIN de 4 a 6 números</strong> toda vez que abre — igual a um app de banco. Para ligar: aba <strong>☰ Mais</strong> → <strong>⚙️ Configurações</strong> → cartão <strong>🔒 Trava da Central</strong> → <strong>Criar o PIN da trava</strong> → digite o PIN e repita para confirmar. Se o seu iPhone oferecer o <strong>Face ID</strong> para a Central, o botão de usar o rosto aparece na mesma tela; se não oferecer, o PIN é o jeito de abrir, sem problema.</p>
         <p class="fineprint">A trava barra um curioso que pegue o celular já destravado. Ela <strong>não</strong> é criptografia: é uma porta pro dia a dia, não um cofre. <strong>Esqueceu o PIN?</strong> Na tela da trava, toque em <strong>Esqueci o PIN</strong> e confirme: a Central apaga a trava e as cópias guardadas dos resumos e se monta de novo lendo os outros apps. Suas conexões e os registros que você fez na Central (lembretes, anuais, remessas) ficam — nada se perde. Depois é só criar um PIN novo, se quiser.</p>
         <p class="fineprint"><strong>Correção v3.1.1:</strong> na v3.1.0, a tela da trava não saía da frente mesmo com o PIN certo ou o Face ID aceito (um defeito no estilo da tela). Corrigido: destravou, a Central abre. Se a tentativa do Face ID for cancelada, a tela avisa e volta pro teclado do PIN.</p>
       </div>
     </div>
   </div>
 </main>
+
+<nav class="tabbar" aria-label="Abas da Central">
+  <button type="button" class="tab-btn ativa" data-tab="hoje" aria-current="page"><span class="tab-icone" aria-hidden="true">📅</span><span>Hoje</span></button>
+  <button type="button" class="tab-btn" data-tab="vida"><span class="tab-icone" aria-hidden="true">📈</span><span>Vida</span></button>
+  <button type="button" class="tab-btn" data-tab="apps"><span class="tab-icone" aria-hidden="true">✦</span><span>Apps</span></button>
+  <button type="button" class="tab-btn" data-tab="mais"><span class="tab-icone" aria-hidden="true">☰</span><span>Mais</span></button>
+</nav>
+<footer class="foot rodape-fecha">
+  <p class="rodape-spark"><img src="icon.svg" alt="" aria-hidden="true" width="46" height="46"></p>
+  <p class="rodape-nome">Central</p>
+  <p class="rodape-frase">A vida está progredindo? Valorizando cada momento.</p>
+  <div class="rodape-acoes" role="group" aria-label="Próximo passo">
+    <button type="button" class="rodape-btn" data-goto-tab="hoje">📅 Hoje</button>
+    <button type="button" class="rodape-btn" data-goto-tab="vida">📈 Vida</button>
+    <button type="button" class="rodape-btn" data-goto-tab="apps">✦ Apps</button>
+  </div>
+  <p class="rodape-confianca">A Central só lê os outros apps — quem registra é cada app. ¥ e R$ sempre separados, nunca somados.</p>
+  <p class="rodape-versao">Salro Central v3.2.1</p>
+</footer>
 
 <!-- TRAVA (v3.1.0): tela cheia que cobre o app até destravamento.
      O conteúdo dela é montado pelo app.js (SalroLock); aqui mora só
@@ -751,5 +908,104 @@
 </div>
 
 <script src="app.js"></script>
+<!-- salro-olho-valores:inicio -->
+<script>
+(function(){
+'use strict';
+var KEY='salro-valores-ocultos';
+var hidden=false;
+try{hidden=localStorage.getItem(KEY)==='1'}catch(e){}
+var originals=new WeakMap(), attrOriginals=new WeakMap();
+var HAS=/[0-9\uFF10-\uFF19]/, DIGITS=/[0-9\uFF10-\uFF19]/g;
+function maskText(s){return s.replace(DIGITS,'\u2022')}
+function excluded(node){
+  var el=node.nodeType===1?node:node.parentElement;
+  return !el||!!el.closest('script,style,noscript,.salro-eye-btn,[data-salro-nao-ocultar]');
+}
+function maskNode(node){
+  if(!node||excluded(node))return;
+  if(node.nodeType===3){
+    if(HAS.test(node.nodeValue)){
+      if(originals.get(node)!==node.nodeValue)originals.set(node,node.nodeValue);
+      node.nodeValue=maskText(node.nodeValue);
+    }
+    return;
+  }
+  if(node.nodeType!==1)return;
+  ['placeholder','title','aria-label'].forEach(function(attr){
+    var v=node.getAttribute&&node.getAttribute(attr);
+    if(v&&HAS.test(v)){
+      var saved=attrOriginals.get(node)||{};
+      if(saved[attr]!==v){saved[attr]=v;attrOriginals.set(node,saved);}
+      node.setAttribute(attr,maskText(v));
+    }
+  });
+  Array.prototype.forEach.call(node.childNodes,maskNode);
+}
+function restoreNode(node){
+  if(!node||excluded(node))return;
+  if(node.nodeType===3){
+    if(originals.has(node))node.nodeValue=originals.get(node);
+    return;
+  }
+  if(node.nodeType!==1)return;
+  var saved=attrOriginals.get(node);
+  if(saved)Object.keys(saved).forEach(function(attr){node.setAttribute(attr,saved[attr])});
+  Array.prototype.forEach.call(node.childNodes,restoreNode);
+}
+var btn=document.createElement('button');
+btn.type='button';btn.className='salro-eye-btn';btn.setAttribute('data-salro-nao-ocultar','');
+var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7c1.8 0 3.4.5 4.8 1.3M22 12s-3.5 7-10 7c-1.8 0-3.4-.5-4.8-1.3"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 2.9M6.1 6.5A16.9 16.9 0 0 0 2 12s3.5 7 10 7c1 0 2-.2 2.9-.5"/><path d="m3 3 18 18"/></svg>';
+function paintBtn(){
+  btn.innerHTML=(hidden?EYE_OFF:EYE)+'<span>'+(hidden?'Mostrar valores':'Ocultar valores')+'</span>';
+  btn.setAttribute('aria-pressed',hidden?'true':'false');
+  btn.setAttribute('aria-label',hidden?'Mostrar os valores na tela':'Ocultar os valores na tela');
+  btn.title=hidden?'Mostrar valores':'Ocultar valores';
+}
+var observer=null;
+function observe(){
+  if(observer)observer.disconnect();
+  observer=new MutationObserver(function(mutations){
+    if(!hidden)return;
+    observer.disconnect();
+    try{
+      mutations.forEach(function(m){
+        if(m.type==='characterData')maskNode(m.target);
+        if(m.type==='attributes')maskNode(m.target);
+        Array.prototype.forEach.call(m.addedNodes||[],maskNode);
+      });
+    }finally{startObserving();}
+  });
+  startObserving();
+}
+function startObserving(){
+  if(observer)observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+}
+function apply(){
+  try{
+    document.body.classList.toggle('salro-valores-ocultos',hidden);
+    paintBtn();
+    if(observer)observer.disconnect();
+    if(hidden)maskNode(document.body);else restoreNode(document.body);
+    if(observer)startObserving();
+  }finally{
+    document.documentElement.classList.remove('salro-ocultando-inicio');
+  }
+}
+function setHidden(next,save){
+  hidden=!!next;
+  if(save!==false){try{localStorage.setItem(KEY,hidden?'1':'0')}catch(e){}}
+  apply();
+}
+btn.addEventListener('click',function(){setHidden(!hidden);});
+var host=document.querySelector('.topBtns')||document.querySelector('header .hub-title-row')||document.querySelector('header .row')||document.querySelector('header > div')||document.querySelector('header.topbar')||document.querySelector('header');
+if(host)host.appendChild(btn);else document.body.insertBefore(btn,document.body.firstChild);
+observe();
+apply();
+window.__salroOlhoValores={isHidden:function(){return hidden},setHidden:setHidden};
+})();
+</script>
+<!-- salro-olho-valores:fim -->
 </body>
 </html>
