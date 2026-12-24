@@ -648,7 +648,12 @@ const SalroCalc = (() => {
         costPrevDec: costPrevDec > 0 ? costPrevDec : null,
         growthPct: costPrevDec > 0 && s.totalCost > 0 ? (s.totalCost / costPrevDec - 1) * 100 : null
       };
-      meta = { goal: 2000000, invested: s.totalCost, pct: s.totalCost > 0 ? (s.totalCost / 2000000) * 100 : 0 };
+      /* Meta EDITÁVEL no Meu IR (v29): o valor dele viaja no backup
+         (irData.metaObjetivo) e a Central só lê — 2M é só o exemplo
+         inicial de quem nunca definiu. (Mutation histórica 2026-12-24:
+         aqui era 2000000 fixo e ignorava a meta do usuário.) */
+      const metaGoal = Number(irData.metaObjetivo) > 0 ? Number(irData.metaObjetivo) : 2000000;
+      meta = { goal: metaGoal, invested: s.totalCost, pct: s.totalCost > 0 ? (s.totalCost / metaGoal) * 100 : 0 };
     }
     const ven = venData ? vendasSummary(venData) : null;
     const brl = {
@@ -2557,7 +2562,7 @@ if (typeof document !== 'undefined') (() => {
       const p = C.painelVida({ salInner, recData, irData, venData, remessas: mergedRemessas().list, anuais: loadAnuais(), now: new Date(), cycleCloseDay: cycleCloseDay() });
       const m = p.yen.month;
       const placar = (irData && irData.placarLiberdade) || store.get('central-placar-liberdade', null);
-      const med = C.nivelMedidor({ placar, patrimonio: p.brl.meta ? p.brl.meta.invested : null, patrimonioLidoEm: irSt.kind === 'ok' ? irSt.resp.updatedAt : null });
+      const med = C.nivelMedidor({ placar, patrimonio: p.brl.meta ? p.brl.meta.invested : null, metaValor: p.brl.meta ? p.brl.meta.goal : null, patrimonioLidoEm: irSt.kind === 'ok' ? irSt.resp.updatedAt : null });
 
       /* pontos acendendo onde há vida lida (sem valor inventado) */
       const japaoLido = !!(salInner || recData), brasilLido = !!(irData || venData);
@@ -2872,6 +2877,7 @@ if (typeof document !== 'undefined') (() => {
     const med = C.nivelMedidor({
       placar,
       patrimonio: p.brl.meta ? p.brl.meta.invested : null,
+      metaValor: p.brl.meta ? p.brl.meta.goal : null,
       patrimonioLidoEm: irSt.kind === 'ok' ? irSt.resp.updatedAt : null
     });
     bh += '<div class="glass-card" id="medidorNivel"><h3 class="card-title">✦ Liberdade financeira — seu nível</h3>';
