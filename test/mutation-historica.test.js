@@ -229,12 +229,12 @@ test('Central ciclo + cor do dinheiro (regras dele)', () => {
   assert.equal(C.moneyClass(0, 'total'), '');
 });
 
-test('Central fonte: versão exibida é a atual (v3.3.2) e cache do SW bate', () => {
+test('Central fonte: versão exibida é a atual (v3.3.3) e cache do SW bate', () => {
   const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  assert.ok(html.includes('Salro Central v3.3.2'));
-  assert.ok(!html.includes('v3.3.1'), 'versão velha exibida como atual (bug v3.3.1)');
-  assert.ok(sw.includes('salro-central-v3-3-2'));
+  assert.ok(html.includes('Salro Central v3.3.3'));
+  assert.ok(!html.includes('v3.3.2'), 'versão velha exibida como atual');
+  assert.ok(sw.includes('salro-central-v3-3-3'));
 });
 
 test('Central IR: posição zerada não vira mercado 0; sem opts não quebra', () => {
