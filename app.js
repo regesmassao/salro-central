@@ -45,6 +45,14 @@ const SalroCalc = (() => {
   function validCycleDay(v) { const n = Number(v); return (n >= 1 && n <= 31 && Math.round(n) === n) ? n : null; }
   function cycleStartDayForClose(D) { return D >= 31 ? 1 : D + 1; }
   function cycleCloseDayForStart(S) { return S <= 1 ? 31 : S - 1; }
+  /* Correção única do ciclo (v3.3.3): o holerite fecha dia 15 (paga
+     dia 25); quem tinha o ciclo salvo como 26→25 passa a 16→15.
+     Só o fechamento salvo "25" migra; qualquer outro valor (ou
+     nenhum) fica intacto. A flag no aparelho garante rodar uma vez
+     só: quem fecha dia 25 de verdade volta nos Ajustes e fica. */
+  function cycleFix1615(closeDayRaw) {
+    return String(closeDayRaw) === '25' ? { startDay: '16', closeDay: '15' } : null;
+  }
   function lastDayOfMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
   function cycleClosingDay(y, m, D) { return Math.min(D, lastDayOfMonth(y, m)); }
   function periodKeyOf(iso, D) {
@@ -1025,7 +1033,7 @@ const SalroCalc = (() => {
     };
   }
 
-  return { NIVEIS_LIBERDADE, nivelMedidor, ymOf, ymShift, ymLabel, validCycleDay, cycleStartDayForClose, cycleCloseDayForStart, cycleClosingDay, periodKeyOf, periodRange, periodRangeLabel, periodOfYm, periodOfDate, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx, OWN_COLS, mergeOwnData };
+  return { NIVEIS_LIBERDADE, nivelMedidor, ymOf, ymShift, ymLabel, validCycleDay, cycleStartDayForClose, cycleCloseDayForStart, cycleFix1615, cycleClosingDay, periodKeyOf, periodRange, periodRangeLabel, periodOfYm, periodOfDate, fmtJPY, fmtBRL, fmtBRL0, fmtPct, fmtPctPlain, moneyClass, msjMonth, msjMonthYm, irSummary, irCostAt, irMarket, recibosSummary, recibosOut, recibosFirstYm, vendasSummary, painelVida, parseSafe, linkPrompt, LINK_APPS, wiseCompleted, mergeRemessas, bancoEstimativa, wiseActivities, wiseRemessasMes, wiseAdicoesMes, wiseDebitoMes, parseComprovanteText, matchComprovante, anuaisSummary, excelData, buildXlsx, OWN_COLS, mergeOwnData };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SalroCalc;
@@ -1061,6 +1069,19 @@ if (typeof document !== 'undefined') (() => {
   /* Ciclo do mês (v3.2.1): salvo só neste aparelho, fora da ponte
      própria/backup — sincronização e chaves intactas. Sem dias
      salvos, vale o mês do calendário, como sempre. */
+  /* Migração única 26→25 vira 16→15 (v3.3.3), antes de qualquer
+     leitura do ciclo. Roda uma vez (flag central-cycleFix1615);
+     dados e demais chaves intactos — só os dois dias do ciclo. */
+  try {
+    if (!store.getRaw('central-cycleFix1615', '')) {
+      const fixCiclo = SalroCalc.cycleFix1615(store.getRaw(LS.cycleCloseDay, ''));
+      if (fixCiclo) {
+        store.setRaw(LS.cycleCloseDay, fixCiclo.closeDay);
+        store.setRaw(LS.cycleStartDay, fixCiclo.startDay);
+      }
+      store.setRaw('central-cycleFix1615', '1');
+    }
+  } catch (e) { /* armazenamento do aparelho indisponível: ciclo segue como estava, sem travar a tela */ }
   const cycleCloseDay = () => SalroCalc.validCycleDay(parseInt(store.getRaw(LS.cycleCloseDay, ''), 10));
   const cycleStartDay = () => { const D = cycleCloseDay(); return D ? SalroCalc.cycleStartDayForClose(D) : null; };
   const periodoAtual = () => {
