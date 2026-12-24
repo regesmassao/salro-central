@@ -1,5 +1,5 @@
 /* Salro Central — service worker: rede primeiro, cache de reserva */
-const CACHE = 'salro-central-v3-3-1-2026-12-24';
+const CACHE = 'salro-central-v3-3-2-2026-12-24';
 const SHELL = [
   './',
   './index.html',
