@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="styles.css">
 <script src="gate.js"></script>
 <!-- salro-olho-valores:inicio -->
-<script>try{if(localStorage.getItem('salro-valores-ocultos')==='1')document.documentElement.classList.add('salro-ocultando-inicio')}catch(e){}</script>
+<script>try{if(localStorage.getItem('salro-valores-ocultos')==='1')document.documentElement.classList.add('salro-ocultando-inicio')}catch(e){/* armazenamento do aparelho indisponível: segue sem travar a tela */}</script>
 <style>
 html.salro-ocultando-inicio body{opacity:0}
 .salro-eye-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 11px;border-radius:999px;border:1px solid rgba(127,127,127,.5);background:rgba(255,255,255,.94);color:#091835;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;flex:none}
@@ -423,7 +423,7 @@ body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
       <button type="button" class="mais-item" id="maisSync">↻ Sincronizar agora<span>relê os outros apps pelas pontes</span></button>
     </div>
     <p class="fineprint">Os apps continuam independentes — aqui é só o resumo. Valores em ienes (¥) e em reais (R$) sempre separados, sem conversão.</p>
-    <p class="versao-rodape"><span class="version-tag">v3.3.0</span> Salro Central v3.3.0</p>
+    <p class="versao-rodape"><span class="version-tag">v3.3.1</span> Salro Central v3.3.1</p>
   </section>
 
   <!-- PAINEL: PAINEL DA VIDA -->
@@ -781,7 +781,7 @@ body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
           <button type="button" class="btn-accent" data-open-sheet="sheet-manual">📖 Abrir o manual da Central</button>
         </div>
       </div>
-      <p class="fineprint">Salro Central v3.2.1 — a versão também aparece na aba ☰ Mais. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
+      <p class="fineprint">Salro Central v3.3.1 — a versão também aparece na aba ☰ Mais. Os outros apps Salro continuam independentes: a Central só lê os resumos deles, nunca escreve neles.</p>
     </div>
   </div>
 
@@ -833,7 +833,7 @@ body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
       <div class="glass-card">
         <h3 class="card-title">⚙️ Pontes: como ligar um app</h3>
         <p class="fineprint top">Abra a aba <strong>☰ Mais</strong> → <strong>⚙️ Conexões</strong> e cole o link e a chave da ponte de cada app — são os mesmos que você usa dentro de cada app, em Ajustes → Nuvem. A última da lista é a <strong>ponte da própria Central</strong>: ela guarda os registros que você faz aqui dentro. Link e chave ficam guardados só neste aparelho e nunca entram em backup nem em exportação.</p>
-        <p class="fineprint">Você está usando a <strong>Salro Central v3.2.1</strong>. Para confirmar a versão a qualquer momento, abra a aba <strong>☰ Mais</strong>: ela aparece no selo e no rodapé.</p>
+        <p class="fineprint">Você está usando a <strong>Salro Central v3.3.1</strong>. Para confirmar a versão a qualquer momento, abra a aba <strong>☰ Mais</strong>: ela aparece no selo e no rodapé.</p>
       </div>
       <div class="glass-card">
         <h3 class="card-title">☁️ Sincronização e a ponte da Central (v3.2.0)</h3>
@@ -866,7 +866,7 @@ body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
     <button type="button" class="rodape-btn" data-goto-tab="apps">✦ Apps</button>
   </div>
   <p class="rodape-confianca">A Central só lê os outros apps — quem registra é cada app. ¥ e R$ sempre separados, nunca somados.</p>
-  <p class="rodape-versao">Salro Central v3.3.0</p>
+  <p class="rodape-versao">Salro Central v3.3.1</p>
 </footer>
 
 <!-- TRAVA (v3.1.0): tela cheia que cobre o app até destravamento.
@@ -915,7 +915,7 @@ body.salro-valores-ocultos img:not(header img){filter:blur(12px)}
 'use strict';
 var KEY='salro-valores-ocultos';
 var hidden=false;
-try{hidden=localStorage.getItem(KEY)==='1'}catch(e){}
+try{hidden=localStorage.getItem(KEY)==='1'}catch(e){/* armazenamento do aparelho indisponível: segue sem travar a tela */}
 var originals=new WeakMap(), attrOriginals=new WeakMap();
 var HAS=/[0-9\uFF10-\uFF19]/, DIGITS=/[0-9\uFF10-\uFF19]/g;
 function maskText(s){return s.replace(DIGITS,'\u2022')}
@@ -996,7 +996,7 @@ function apply(){
 }
 function setHidden(next,save){
   hidden=!!next;
-  if(save!==false){try{localStorage.setItem(KEY,hidden?'1':'0')}catch(e){}}
+  if(save!==false){try{localStorage.setItem(KEY,hidden?'1':'0')}catch(e){/* armazenamento do aparelho indisponível: segue sem travar a tela */}}
   apply();
 }
 btn.addEventListener('click',function(){setHidden(!hidden);});

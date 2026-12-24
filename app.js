@@ -1048,9 +1048,9 @@ if (typeof document !== 'undefined') (() => {
   };
   const store = {
     get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {/* dado guardado inválido: segue com o padrão seguro */} },
     getRaw(k, fb) { const v = localStorage.getItem(k); return v == null ? fb : v; },
-    setRaw(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    setRaw(k, v) { try { localStorage.setItem(k, v); } catch (e) {/* armazenamento do aparelho indisponível: segue sem travar a tela */} }
   };
   const isDemo = () => store.getRaw(LS.demo, '') === '1';
   /* Ciclo do mês (v3.2.1): salvo só neste aparelho, fora da ponte
@@ -3357,7 +3357,7 @@ if (typeof document !== 'undefined') (() => {
       store.setRaw(LS.cycleCloseDay, String(v));
       store.setRaw(LS.cycleStartDay, String(SalroCalc.cycleStartDayForClose(v)));
     } else {
-      try { localStorage.removeItem(LS.cycleCloseDay); localStorage.removeItem(LS.cycleStartDay); } catch (e) {}
+      try { localStorage.removeItem(LS.cycleCloseDay); localStorage.removeItem(LS.cycleStartDay); } catch (e) {/* armazenamento do aparelho indisponível: segue sem travar a tela */}
     }
     fillCycleForm();
     renderAll(lastEff || { sal: cachedState(LS.cacheSal), ir: cachedState(LS.cacheIr), rec: cachedState(LS.cacheRec), ven: cachedState(LS.cacheVen) });
@@ -3813,7 +3813,7 @@ if (typeof document !== 'undefined') (() => {
     window.addEventListener('pagehide', flushOwnPush);
     window.addEventListener('online', () => { if (ownPending()) ownPushNow(false); });
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {/* sem service worker: o app segue online do mesmo jeito */});
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
