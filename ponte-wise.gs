@@ -2,13 +2,19 @@
 // v1: transferências JPY→BRL (ação "remessas").
 // v2: extrato completo classificado (ação "atividades") + diagnóstico
 //     de escopo do token (ação "diagnostico", só códigos HTTP).
-// O token da Wise fica SÓ aqui dentro. A Central lê esta ponte com a chave da ponte.
-const BRIDGE_KEY = '878ca2c88579b4a9fafcc19ef7a0ea5a';
-const WISE_TOKEN = 'COLE_SEU_TOKEN_AQUI';
+//
+// SEGREDOS FORA DO CÓDIGO (padrão Salro, Etapa 4 — 2026-12-25):
+// Configure no Apps Script em Configurações do projeto → Propriedades do script:
+//   BRIDGE_KEY  = chave nova e aleatória da ponte (a mesma colada na Central)
+//   WISE_TOKEN  = token pessoal da Wise, somente leitura
+// Nunca cole valor real neste arquivo, em repositório, guia, issue ou chat.
+// Sem BRIDGE_KEY configurada, a ponte falha fechada e não entrega dado algum.
+const BRIDGE_KEY = PropertiesService.getScriptProperties().getProperty('BRIDGE_KEY') || '';
+const WISE_TOKEN = PropertiesService.getScriptProperties().getProperty('WISE_TOKEN') || '';
 
 function doGet(e) {
   const key = (e && e.parameter && e.parameter.key) || '';
-  if (key !== BRIDGE_KEY) return saida({ ok: false, error: 'chave_invalida' });
+  if (!BRIDGE_KEY || !chaveConfere_(key, BRIDGE_KEY)) return saida({ ok: false, error: 'chave_invalida' });
   const action = (e && e.parameter && e.parameter.action) || 'remessas';
   if (action === 'remessas') return saida(lerRemessas());
   if (action === 'atividades') return saida(lerAtividades());
@@ -46,7 +52,7 @@ function buscarTransferencias(headers, profileId) {
 }
 
 function lerRemessas() {
-  if (!WISE_TOKEN || WISE_TOKEN === 'COLE_SEU_TOKEN_AQUI') return { ok: false, error: 'sem_token' };
+  if (!WISE_TOKEN) return { ok: false, error: 'sem_token' };
   const headers = { Authorization: 'Bearer ' + WISE_TOKEN };
   const perfil = perfilPessoal(headers);
   if (perfil.erro) return { ok: false, error: perfil.erro };
@@ -93,7 +99,7 @@ function parseValorDisplay(s) {
   return { valor: (m[1] === '-' ? -1 : 1) * v, moeda: m[3] };
 }
 function lerAtividades() {
-  if (!WISE_TOKEN || WISE_TOKEN === 'COLE_SEU_TOKEN_AQUI') return { ok: false, error: 'sem_token' };
+  if (!WISE_TOKEN) return { ok: false, error: 'sem_token' };
   const headers = { Authorization: 'Bearer ' + WISE_TOKEN };
   const perfil = perfilPessoal(headers);
   if (perfil.erro) return { ok: false, error: perfil.erro };
@@ -157,7 +163,7 @@ function lerAtividades() {
    (nenhum dado) — serve pra confirmar se o token lê as atividades
    depois de atualizar a ponte. 200 = lê; 403 = token sem escopo. */
 function diagnostico() {
-  if (!WISE_TOKEN || WISE_TOKEN === 'COLE_SEU_TOKEN_AQUI') return { ok: false, error: 'sem_token' };
+  if (!WISE_TOKEN) return { ok: false, error: 'sem_token' };
   const headers = { Authorization: 'Bearer ' + WISE_TOKEN };
   const codigo = function (url) {
     try {
@@ -186,4 +192,16 @@ function autorizarWiseV2() {
   Logger.log(JSON.stringify(diagnostico()));
   const a = lerAtividades();
   Logger.log(JSON.stringify(a).slice(0, 800));
+}
+
+// Comparação sem sair no primeiro caractere diferente (não vaza posição do erro).
+function chaveConfere_(recebida, esperada) {
+  const a = String(recebida || '');
+  const b = String(esperada || '');
+  let diff = a.length ^ b.length;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
 }
