@@ -1,13 +1,23 @@
-'use strict';
-/* Teste de hubs (understand 2026-12-24): os arquivos que tudo aponta.
+/* Teste de hubs: os arquivos centrais do app React + Vite que tudo aponta.
    Se um hub some/renomeia, o app quebra inteiro — este teste pega antes.
-   Rodar: node --test test/hubs.test.js (sem dependencia nova) */
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+   Rodar: node --test test/hubs.test.js */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(__dirname, '..');
-const HUBS = ["index.html", "app.js", "gate.js", "styles.css", "manifest.webmanifest"];
+const HUBS = [
+  'index.html',
+  'vite.config.ts',
+  'src/main.tsx',
+  'src/App.tsx',
+  'src/index.css',
+  'public/manifest.webmanifest',
+  'public/icon.svg'
+];
 const existe = (p) => fs.existsSync(path.join(raiz, p));
 
 test('hubs Central: arquivos centrais existem e nao estao vazios', () => {
@@ -22,29 +32,17 @@ test('hubs: toda referencia local do index.html resolve', () => {
   const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
   for (const r of refs) {
     if (/^(https?:|data:|#|mailto:|tel:|shortcuts:)/.test(r)) continue;
-    const limpo = r.split('?')[0].split('#')[0].replace(/^\.\//, '');
+    const limpo = r.split('?')[0].split('#')[0].replace(/^\.?\//, '');
     if (!limpo) continue;
-    assert.ok(existe(limpo), 'index aponta pra arquivo que nao existe: ' + r);
+    assert.ok(existe(limpo) || existe(path.join('public', limpo)), 'index aponta pra arquivo que nao existe: ' + r);
   }
 });
 
-test('hubs: service worker so cacheia arquivo que existe', () => {
-  if (!existe('sw.js')) return;
-  const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
-  const refs = [...sw.matchAll(/['"](\.?\/?[\w./-]+\.(?:js|css|html|png|svg|webmanifest|json))['"]/g)].map((m) => m[1]);
-  for (const r of refs) {
-    const limpo = r.replace(/^\.\//, '');
-    assert.ok(existe(limpo), 'sw cacheia arquivo que nao existe: ' + r);
-  }
-});
-
-test('hubs: icones do manifest existem', () => {
-  const nome = HUBS.find((h) => /manifest/.test(h));
-  if (!nome) return;
-  const man = JSON.parse(fs.readFileSync(path.join(raiz, nome), 'utf8'));
+test('hubs: icones do manifest existem em public/', () => {
+  const man = JSON.parse(fs.readFileSync(path.join(raiz, 'public/manifest.webmanifest'), 'utf8'));
   for (const ic of man.icons || []) {
-    const limpo = String(ic.src).split('?')[0].replace(/^\.\//, '');
+    const limpo = String(ic.src).split('?')[0].replace(/^\.?\//, '');
     if (/^(https?:|data:)/.test(limpo)) continue;
-    assert.ok(existe(limpo), 'icone do manifest nao existe: ' + ic.src);
+    assert.ok(existe(path.join('public', limpo)), 'icone do manifest nao existe: ' + ic.src);
   }
 });
