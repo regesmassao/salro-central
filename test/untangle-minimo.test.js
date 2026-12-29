@@ -8,7 +8,7 @@ const path = require('node:path');
 const raiz = path.join(__dirname, '..');
 function producao(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (e.name === '.git' || e.name === 'test') return [];
+    if (e.name === '.git' || e.name === 'test' || e.name === 'node_modules') return [];
     const p = path.join(dir, e.name);
     if (e.isDirectory()) return producao(p);
     return /\.(js|html)$/.test(e.name) && !e.name.endsWith('-data.js') ? [p] : [];

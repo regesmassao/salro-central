@@ -1,0 +1,359 @@
+import {
+  type AnualItem,
+  type ChecklistItem,
+  type ComprovanteItem,
+  type IrDataShape,
+  type ManualRemessa,
+  type RecDataShape,
+  type SaqueItem,
+  type WiseActivity,
+  type WiseTransfer,
+  cycleFix1615,
+  isoDayOf,
+  periodOfYm,
+  ymOf,
+  ymShift
+} from './salroCalc';
+
+export const LS = {
+  salUrl: 'central-conn-salario-url',
+  salKey: 'central-conn-salario-key',
+  irUrl: 'central-conn-ir-url',
+  irKey: 'central-conn-ir-key',
+  recUrl: 'central-recibosUrl',
+  recKey: 'central-recibosKey',
+  venUrl: 'central-conn-vendas-url',
+  venKey: 'central-conn-vendas-key',
+  wiseUrl: 'central-conn-wise-url',
+  wiseKey: 'central-conn-wise-key',
+  cenUrl: 'central-conn-central-url',
+  cenKey: 'central-conn-central-key',
+  cacheSal: 'central-cache-salario',
+  cacheIr: 'central-cache-ir',
+  cacheRec: 'central-cache-recibos',
+  cacheVen: 'central-cache-vendas',
+  cacheWise: 'central-wise',
+  checklist: 'central-checklist',
+  demo: 'central-demo',
+  remessas: 'central-remessas',
+  saques: 'central-saques',
+  comprovantes: 'central-comprovantes',
+  anuais: 'central-anuais',
+  seedsAplicadas: 'central-seeds-aplicadas',
+  tombstones: 'central-tombstones',
+  lastSyncOk: 'central-last-sync-ok',
+  cycleStartDay: 'central-cycleStartDay',
+  cycleCloseDay: 'central-cycleCloseDay',
+  valoresOcultos: 'salro-valores-ocultos',
+  conta: 'sm-conta',
+  theme: 'salro-central-theme'
+} as const;
+
+export const GATE_DATA_KEYS = [
+  LS.checklist,
+  LS.remessas,
+  LS.cacheSal,
+  LS.cacheRec,
+  LS.cacheIr,
+  LS.cacheVen,
+  LS.salUrl,
+  LS.recUrl,
+  'central-diario-snapshot'
+];
+
+export type ConnId = 'sal' | 'ir' | 'rec' | 'ven' | 'wise' | 'cen';
+
+export const CONN_KEYS: Record<ConnId, { url: string; key: string; label: string; desc: string }> = {
+  sal: { url: LS.salUrl, key: LS.salKey, label: 'Salário JP', desc: 'Leitura dos holerites e meses fechados' },
+  rec: { url: LS.recUrl, key: LS.recKey, label: 'Recibos JP', desc: 'Leitura de gastos e contas a vencer' },
+  ir: { url: LS.irUrl, key: LS.irKey, label: 'Meu IR', desc: 'Leitura da carteira, proventos e meta' },
+  ven: { url: LS.venUrl, key: LS.venKey, label: 'Salro Vendas', desc: 'Leitura de faturamento e lucro' },
+  wise: { url: LS.wiseUrl, key: LS.wiseKey, label: 'Wise (Remessas)', desc: 'Somente leitura das transferências JPY → BRL' },
+  cen: { url: LS.cenUrl, key: LS.cenKey, label: 'Ponte da Central', desc: 'Sincroniza checklist, remessas, anuais e saques' }
+};
+
+export const APP_URLS = {
+  sal: 'https://regesmassao.github.io/meu-salario-japao/',
+  rec: 'https://regesmassao.github.io/-meus-recibos-jp/',
+  ir: 'https://regesmassao.github.io/minha-declaracao-ir/',
+  ven: 'https://regesmassao.github.io/salro-vendas/'
+} as const;
+
+export const store = {
+  get<T>(k: string, fallback: T): T {
+    try {
+      const v = localStorage.getItem(k);
+      return v == null ? fallback : (JSON.parse(v) as T);
+    } catch {
+      /* armazenamento indisponível ou JSON inválido: usa valor padrão */
+      return fallback;
+    }
+  },
+  set(k: string, v: unknown): void {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      /* armazenamento indisponível: segue sem travar a interface */
+    }
+  },
+  getRaw(k: string, fallback = ''): string {
+    try {
+      const v = localStorage.getItem(k);
+      return v == null ? fallback : v;
+    } catch {
+      /* armazenamento indisponível: usa valor padrão */
+      return fallback;
+    }
+  },
+  setRaw(k: string, v: string): void {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* armazenamento indisponível: segue sem travar a interface */
+    }
+  }
+};
+
+export function runCycleMigration1615(): void {
+  try {
+    if (!store.getRaw('central-cycleFix1615', '')) {
+      const fix = cycleFix1615(store.getRaw(LS.cycleCloseDay, ''));
+      if (fix) {
+        store.setRaw(LS.cycleCloseDay, fix.closeDay);
+        store.setRaw(LS.cycleStartDay, fix.startDay);
+      }
+      store.setRaw('central-cycleFix1615', '1');
+    }
+  } catch {
+    /* armazenamento indisponível: segue com ciclo atual */
+  }
+}
+
+export const SEED_CHECKLIST: ChecklistItem[] = [
+  { id: 'seed-gensen', text: 'Levar os dois Gensen à fábrica', due: null, done: false },
+  { id: 'seed-holerite-out', text: 'Holerite de outubro da Creative — chega 30/11', due: '2026-11-30', done: false },
+  { id: 'seed-ebina', text: 'Boletos do juminzei de Ebina — aguardar chegada (1ª parcela do casal ¥42.350)', due: null, done: false },
+  { id: 'seed-aluguel', text: 'Aluguel de dezembro — ¥90.000 (confirmar dia e forma de pagamento)', due: null, done: false },
+  { id: 'seed-contrato', text: 'Documento de correção do contrato — aguardando a administradora', due: null, done: false }
+];
+
+export const SEED_NOVOS: ChecklistItem[] = [
+  { id: 'seed-jum-samukawa-2', text: 'Juminzei de Samukawa — 2ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2026-12-31', done: false },
+  { id: 'seed-jum-samukawa-3', text: 'Juminzei de Samukawa — 3ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2027-01-31', done: false },
+  { id: 'seed-jum-samukawa-4', text: 'Juminzei de Samukawa — 4ª parcela do casal ¥42.350 (referente à renda de 2025)', due: '2027-02-28', done: false },
+  { id: 'seed-jum-2027', text: 'Juminzei 2027 — referente à renda de 2026: a cobrança chega ~junho/2027; guardar ¥30.000/mês (estimativa)', due: null, done: false }
+];
+
+export const ANUAIS_SEED: AnualItem[] = [
+  {
+    id: 'anual-juminzei-2027',
+    name: 'Juminzei — referente à renda de 2026 (estimativa)',
+    amountYear: 360000,
+    dueMonth: 6,
+    note: 'ESTIMATIVA (¥30.000/mês) — refinar com o Gensen; a cobrança chega em junho de 2027'
+  },
+  {
+    id: 'anual-renovacao-contrato',
+    name: 'Renovação do contrato — taxa + seguro incêndio (estimativa)',
+    amountYear: 53500,
+    dueMonth: 10,
+    note: 'Pacote de 2 anos estimado em ¥107.000, dividido por ano pra provisão mensal. ESTIMATIVA.'
+  },
+  {
+    id: 'anual-limpeza-saida',
+    name: 'Limpeza de saída do apartamento — pior caso (estimativa)',
+    amountYear: 39000,
+    dueMonth: 10,
+    note: 'Meta total ¥78.000 (limpeza + ar-condicionado). Provisão de metade por ano. ESTIMATIVA.'
+  }
+];
+
+export function loadInitialChecklist(): ChecklistItem[] {
+  let items = store.get<ChecklistItem[] | null>(LS.checklist, null);
+  if (!Array.isArray(items)) {
+    items = SEED_CHECKLIST.slice();
+    store.set(LS.checklist, items);
+  }
+  const aplicadas = store.get<string[]>(LS.seedsAplicadas, []);
+  const seen = new Set(Array.isArray(aplicadas) ? aplicadas : []);
+  let changed = false;
+  SEED_NOVOS.forEach((s) => {
+    if (seen.has(s.id)) return;
+    if (!items!.some((i) => i.id === s.id)) {
+      items!.push({ ...s });
+    }
+    seen.add(s.id);
+    changed = true;
+  });
+  if (changed) {
+    store.set(LS.checklist, items);
+    store.set(LS.seedsAplicadas, Array.from(seen));
+  }
+  return items;
+}
+
+export function loadInitialAnuais(): AnualItem[] {
+  const items = store.get<AnualItem[] | null>(LS.anuais, null);
+  if (!Array.isArray(items)) {
+    store.set(LS.anuais, ANUAIS_SEED.slice());
+    return ANUAIS_SEED.slice();
+  }
+  return items;
+}
+
+export function loadInitialRemessas(): ManualRemessa[] {
+  const items = store.get<ManualRemessa[]>(LS.remessas, []);
+  return Array.isArray(items) ? items : [];
+}
+
+export function loadInitialSaques(): SaqueItem[] {
+  const items = store.get<SaqueItem[]>(LS.saques, []);
+  return Array.isArray(items) ? items : [];
+}
+
+export function loadInitialComprovantes(): ComprovanteItem[] {
+  const items = store.get<ComprovanteItem[]>(LS.comprovantes, []);
+  return Array.isArray(items) ? items : [];
+}
+
+export function hasExistingUserData(): boolean {
+  for (const key of GATE_DATA_KEYS) {
+    const v = store.getRaw(key, '').trim();
+    if (v && v !== '{}' && v !== '[]' && v !== 'null') return true;
+  }
+  return false;
+}
+
+export function getSavedAccount(): { email: string; token: string } | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS.conta) || 'null');
+    return raw && raw.token ? raw : null;
+  } catch {
+    /* conta local ausente ou inválida */
+    return null;
+  }
+}
+
+export function makeDemoData(ref: Date): {
+  salInner: Record<string, unknown>;
+  irData: IrDataShape;
+  recData: RecDataShape;
+  venData: Record<string, unknown>;
+  wiseTransfers: WiseTransfer[];
+  wiseActivities: WiseActivity[];
+  updatedAt: string;
+} {
+  const ym = ymOf(ref);
+  const msjInner: Record<string, unknown> = {
+    'msj-employees': JSON.stringify([
+      { id: 'principal', name: 'Ana (demo)' },
+      { id: 'demo2', name: 'Bruno (demo)' }
+    ])
+  };
+  msjInner[`msj-v4-3-months-${ym}`] = JSON.stringify({ gross: 286000, net: 212400 });
+  msjInner[`msj-func-demo2-months-${ym}`] = JSON.stringify({ gross: 243000, net: 178900 });
+  [
+    [278000, 205100, 236000, 172300],
+    [291000, 216800, 240000, 175900],
+    [283000, 209400, 238000, 174100],
+    [295000, 219900, 246000, 180200]
+  ].forEach((v, i) => {
+    const m = ymShift(ym, -(i + 1));
+    msjInner[`msj-v4-3-months-${m}`] = JSON.stringify({ gross: v[0], net: v[1] });
+    msjInner[`msj-func-demo2-months-${m}`] = JSON.stringify({ gross: v[2], net: v[3] });
+  });
+  for (let d = 1; d <= 9; d++) msjInner[`msj-v4-2-days-${ym}-0${d}`] = JSON.stringify({ in: '09:00', out: '17:45' });
+  for (let d = 1; d <= 8; d++) msjInner[`msj-func-demo2-days-${ym}-0${d}`] = JSON.stringify({ in: '09:00', out: '17:45' });
+
+  const hp: Record<string, number> = {};
+  const base = [95, 130, 110, 160, 140, 175, 150, 190, 170, 205, 185, 220];
+  for (let i = 11; i >= 0; i--) hp[ymShift(ym, -i)] = base[11 - i];
+
+  const irData: IrDataShape = {
+    assets: [
+      { id: 'd1', ticker: 'DEMO3', type: 'acao' },
+      { id: 'd2', ticker: 'DEMF11', type: 'fii' },
+      { id: 'd3', ticker: 'DEME11', type: 'etf' },
+      { id: 'd4', ticker: 'Tesouro Demo', type: 'tesouro' }
+    ],
+    operations: [
+      { id: 'o1', assetId: 'd1', side: 'compra', date: `${ymShift(ym, -14)}-12`, qty: 100, price: 100, fees: 0 },
+      { id: 'o2', assetId: 'd2', side: 'compra', date: `${ymShift(ym, -13)}-08`, qty: 200, price: 85, fees: 0 },
+      { id: 'o3', assetId: 'd3', side: 'compra', date: `${ymShift(ym, -3)}-15`, qty: 50, price: 130, fees: 0 },
+      { id: 'o4', assetId: 'd4', side: 'compra', date: `${ymShift(ym, -1)}-20`, qty: 1, price: 9000, fees: 0 }
+    ],
+    quotes: {},
+    histProventos: hp,
+    metaObjetivo: 2000000,
+    placarLiberdade: {
+      nivelAtual: 'trabalhador',
+      emTransicaoPara: 'jogador',
+      evidencia: 'Exemplo de demonstração: sobra todo mês e investe.',
+      proximoPortao: 'Primeira venda real recorrente.',
+      placarData: ym
+    }
+  };
+
+  const DAY = 86400000;
+  const recData: RecDataShape = {
+    items: [
+      { id: 'r1', type: 'recibo', date: isoDayOf(ref), store: 'Supermercado (demo)', amount: 12480, dueDate: null, paid: false },
+      { id: 'r2', type: 'recibo', date: isoDayOf(ref), store: 'Konbini (demo)', amount: 1360, dueDate: null, paid: false },
+      { id: 'r3', type: 'conta', date: isoDayOf(new Date(ref.getTime() - 5 * DAY)), store: 'Conta de luz (demo)', amount: 6540, dueDate: isoDayOf(new Date(ref.getTime() + 4 * DAY)), paid: false },
+      { id: 'r4', type: 'conta', date: isoDayOf(new Date(ref.getTime() - 9 * DAY)), store: 'Conta de água (demo)', amount: 3280, dueDate: isoDayOf(new Date(ref.getTime() - 2 * DAY)), paid: false },
+      { id: 'r5', type: 'conta', date: isoDayOf(new Date(ref.getTime() - 6 * DAY)), store: 'Internet (demo)', amount: 4180, dueDate: isoDayOf(new Date(ref.getTime() + 9 * DAY)), paid: true },
+      { id: 'r6', type: 'recibo', date: `${ymShift(ym, -1)}-10`, store: 'Supermercado (demo)', amount: 86400, dueDate: null, paid: false },
+      { id: 'r7', type: 'conta', date: `${ymShift(ym, -1)}-02`, store: 'Aluguel (demo)', amount: 90000, dueDate: `${ymShift(ym, -1)}-27`, paid: true },
+      { id: 'r8', type: 'recibo', date: `${ymShift(ym, -2)}-11`, store: 'Supermercado (demo)', amount: 91200, dueDate: null, paid: false },
+      { id: 'r9', type: 'conta', date: `${ymShift(ym, -2)}-03`, store: 'Aluguel (demo)', amount: 90000, dueDate: `${ymShift(ym, -2)}-27`, paid: true },
+      { id: 'r10', type: 'recibo', date: `${ymShift(ym, -3)}-09`, store: 'Supermercado (demo)', amount: 79800, dueDate: null, paid: false },
+      { id: 'r11', type: 'conta', date: `${ymShift(ym, -3)}-04`, store: 'Aluguel (demo)', amount: 90000, dueDate: `${ymShift(ym, -3)}-27`, paid: true },
+      { id: 'r12', type: 'recibo', date: `${ymShift(ym, -4)}-12`, store: 'Supermercado (demo)', amount: 88300, dueDate: null, paid: false },
+      { id: 'r13', type: 'conta', date: `${ymShift(ym, -4)}-05`, store: 'Aluguel (demo)', amount: 90000, dueDate: `${ymShift(ym, -4)}-27`, paid: true }
+    ]
+  };
+
+  const per = periodOfYm(ym, null);
+  const venData: Record<string, unknown> = {
+    vendas: [1, 2, 3].map((i) => ({
+      id: `dv${i}`, date: isoDayOf(ref), product: 'Miniguia Japão (demo)', channel: 'kiwify', gross: 47
+    })),
+    resumo: {
+      periodo: { inicio: per.start, fim: per.end, rotulo: per.label, ciclo: false, diaInicio: 1, diaFechamento: per.diaFechamento },
+      mes: { qtd: 3, bruto: 14100, liquido: 12084, reserva: 2418, lucro: 9666 },
+      totais: { qtd: 3, bruto: 14100, lucro: 9666 }
+    }
+  };
+
+  const wiseTransfers: WiseTransfer[] = [
+    { id: 101, date: isoDayOf(new Date(ref.getTime() - 4 * DAY)), jpy: 50000, brl: 1845.2, rate: 0.0369, status: 'outgoing_payment_sent' },
+    { id: 102, date: `${ymShift(ym, -1)}-19`, jpy: 60000, brl: 2190.5, rate: 0.0365, status: 'funds_converted' }
+  ];
+
+  const wiseActivities: WiseActivity[] = [
+    { id: 201, date: isoDayOf(new Date(ref.getTime() - 7 * DAY)), kind: 'adicao', jpy: 20000, title: 'Adição Yucho (demo)', status: 'COMPLETED' }
+  ];
+
+  return { salInner: msjInner, irData, recData, venData, wiseTransfers, wiseActivities, updatedAt: ref.toISOString() };
+}
+
+export function extractInnerData<T>(raw: unknown): T | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const level1 = r.data && typeof r.data === 'object' ? (r.data as Record<string, unknown>) : r;
+  if (level1.data && typeof level1.data === 'object' && !Array.isArray(level1.data)) {
+    return level1.data as T;
+  }
+  return level1 as T;
+}
+
+export async function fetchBridgeJson(url: string, key: string, action = 'read'): Promise<unknown> {
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}key=${encodeURIComponent(key)}&action=${encodeURIComponent(action)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data && typeof data === 'object' && (data as { ok?: boolean }).ok === false) {
+    throw new Error(String((data as { error?: string }).error || 'erro da ponte'));
+  }
+  return data;
+}
