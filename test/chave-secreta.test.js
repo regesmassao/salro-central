@@ -25,8 +25,8 @@ test('chaves das pontes usam SecretInput rotulado por ponte', () => {
   const s = ler('src/components/Sheets.tsx');
   assert.match(s, /<SecretInput\s+id=\{`conn-chave-\$\{id\}`\}\s+label=\{`chave secreta \$\{CONN_KEYS\[id\]\.label\}`\}/);
   assert.doesNotMatch(s, /placeholder="Chave secreta da ponte"[^>]*type="text"/);
-  assert.match(s, /Copiar acesso/);
-  assert.match(s, /inclui a chave secreta: cole só onde confiar/);
+  assert.match(s, /QuadradinhosCopiarColar rotulo=\{`chave secreta/);
+  assert.doesNotMatch(s, /Copiar acesso/);
 });
 
 test('senhas do login e nova usam SecretInput; sem current/new-password', () => {
@@ -51,9 +51,9 @@ test('nenhum console.* em produção (segredo nunca logado)', () => {
   }
 });
 
-test('versão 3.3.10 e cache-bust novos', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.10');
-  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.10/);
-  assert.match(ler('index.html'), /manifest\.webmanifest\?v=3\.3\.10/);
-  assert.match(ler('public/manifest.webmanifest'), /icon-192\.png\?v=3\.3\.10/);
+test('versão 3.3.11 e cache-bust novos', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.11');
+  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.11/);
+  assert.match(ler('index.html'), /manifest\.webmanifest\?v=3\.3\.11/);
+  assert.match(ler('public/manifest.webmanifest'), /icon-192\.png\?v=3\.3\.11/);
 });

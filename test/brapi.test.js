@@ -8,8 +8,8 @@ test('campo brapi mascarado com olho e copiar em Conexões', () => {
   const s = ler('src/components/Sheets.tsx');
   assert.match(s, /Cotações automáticas \(brapi\.dev\)/);
   assert.match(s, /<SecretInput\s+id="conn-chave-brapi"\s+label="chave brapi"/);
-  assert.match(s, /Copiar chave/);
-  assert.match(s, /aria-label="Copiar chave brapi \(cole só onde confiar/);
+  assert.match(s, /QuadradinhosCopiarColar rotulo="chave brapi" valor=\{brapiKey\} secreto/);
+  assert.doesNotMatch(s, /Copiar acesso|Copiar chave/);
   assert.doesNotMatch(s, /conn-chave-brapi[^>]*type="text"/);
 });
 
@@ -32,7 +32,7 @@ test('sincronizar usa brapi nas cotações e mantém anteriores em erro', () => 
   assert.match(s, /a\.type !== 'tesouro'/);
 });
 
-test('versão 3.3.10', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.10');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-10/);
+test('versão 3.3.11', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.11');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-11/);
 });
