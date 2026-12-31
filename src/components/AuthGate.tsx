@@ -268,7 +268,6 @@ export function AuthGate({
               <SalroIsotype className="h-11 w-11 rounded-[12px]" />
               <div>
                 <p className="text-[12px] font-semibold text-[#7C5CD6]">Conta Salro</p>
-                <p className="text-[12.5px] text-muted-foreground">Valorizando cada momento.</p>
               </div>
             </div>
             <h2 className="text-[26px] font-bold tracking-[-0.025em] text-foreground">

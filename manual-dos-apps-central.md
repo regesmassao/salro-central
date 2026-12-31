@@ -306,3 +306,9 @@ valores** para tudo voltar.
 
 ## Central v3.3.14 — papel quase branco quente
 Fundo `#FFFCF5` (não bege), cartões brancos, marinho, violeta detalhe. Uso, login e chaves iguais; dados não tocados.
+
+## Central v3.3.15 — isotipo oficial no rodapé
+O rodapé mostra o isotipo oficial da Salro sozinho (sem a palavra Salro
+ao lado), com a frase "Valorizando cada momento." e a versão v3.3.15.
+A frase saiu da tela de entrada: ela fica só no rodapé. Uso, login,
+chaves, pontes e dados iguais; nada foi apagado nem migrado.

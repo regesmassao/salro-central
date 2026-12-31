@@ -76,17 +76,19 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
     <footer className="mt-10 rounded-[24px] bg-[#091835] text-[#FFFCF5] border border-[#FFFCF5]/14 px-6 py-7 sm:px-8 sm:py-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <SalroIsotype variant="bare" className="h-9 w-9" />
-            <div className="leading-tight">
-              <p className="text-[17px] font-bold tracking-[-0.02em] text-[#FFFCF5]">
-                Salro <span className="text-[#A78BFA]">Central</span>
-              </p>
-              <p className="text-[13.5px] font-medium text-[#FFFCF5]">
-                Valorizando cada momento.
-              </p>
-            </div>
-          </div>
+          {/* Isotipo oficial Salro sozinho (sem "Salro" ao lado) — mesmo
+              asset salro-mark-light.png do Manual; emitido no build a
+              partir de icones/isotipo-rodape-v3315.b64 (sha256 conferido). */}
+          <img
+            src="/salro-central/salro-mark-light.png?v=3.3.15"
+            alt="Salro"
+            className="h-12 w-auto select-none object-contain"
+            draggable={false}
+          />
+          <span aria-hidden="true" className="block h-[3px] w-10 rounded-full bg-[#7C5CD6]" />
+          <p className="text-[15px] font-semibold tracking-tight text-[#FFFCF5]">
+            Valorizando cada momento.
+          </p>
           <p className="max-w-md text-[12.5px] leading-relaxed text-[#FFFCF5]/70">
             A Central reúne os resumos de todos os seus apps Salro em um único lugar, mantendo ¥ e R$ sempre separados. Cada registro continua salvo no seu app de origem.
           </p>
@@ -124,7 +126,7 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
             </button>
           </nav>
           <p className="text-[11.5px] text-[#FFFCF5]/55 tabular-nums">
-            Salro Central v3.3.14 · Dados locais preservados
+            Salro Central v3.3.15 · Dados locais preservados
           </p>
         </div>
       </div>

@@ -28,10 +28,10 @@ test('Conexões: link+chave de cada ponte e brapi com quadradinhos, sem Copiar a
   assert.match(s, /<SecretInput\s+id="conn-chave-brapi"/);
 });
 
-test('versão 3.3.14, SW, manual e STATUS', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.14');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-14/);
-  assert.match(ler('index.html'), /v=3\.3\.14/);
-  assert.match(ler('manual-dos-apps-central.md'), /v3\.3\.14/);
-  assert.match(ler('STATUS.md'), /v3\.3\.14/);
+test('versão 3.3.15, SW, manual e STATUS', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.15');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-15/);
+  assert.match(ler('index.html'), /v=3\.3\.15/);
+  assert.match(ler('manual-dos-apps-central.md'), /v3\.3\.15/);
+  assert.match(ler('STATUS.md'), /v3\.3\.15/);
 });
