@@ -33,7 +33,7 @@ import {
   moneyTone,
   parseComprovanteText
 } from '@/lib/salroCalc';
-import { APP_URLS, CONN_KEYS, type ConnId, importarDoAparelho, store } from '@/lib/storage';
+import { APP_URLS, CONN_KEYS, type ConnId, importarChaveBrapiDoAparelho, importarDoAparelho, lerChaveBrapi, store } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import type { SheetId } from './HojeTab';
 
@@ -85,7 +85,7 @@ interface SheetsProps {
   onAddComprovante: (c: Omit<ComprovanteItem, 'id'>) => void;
   onDeleteComprovante: (id: string) => void;
   onSaveCycle: (closeDay: number | null) => void;
-  onSaveConnections: (values: Record<ConnId, { url: string; key: string }>) => void;
+  onSaveConnections: (values: Record<ConnId, { url: string; key: string }>, brapiKey: string) => void;
   onSyncNow: () => void;
 }
 
@@ -354,7 +354,7 @@ export function AppSheets(props: SheetsProps) {
         onSave={props.onSaveCycle}
       />
 
-      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.8">
+      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.9">
         <div className="space-y-4 text-[14px] leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">Moedas separadas:</strong> iene (¥) e real (R$) nunca são somados nem convertidos automaticamente.</p>
           <p><strong className="text-foreground">Estimativas rotuladas:</strong> despesas anuais previstas, sobra livre e saldo estimado do banco (Yucho) sempre trazem a marca ESTIMATIVA.</p>
@@ -746,7 +746,7 @@ function ConexoesSheet({
   onClose: () => void;
   syncMessage: string;
   syncing: boolean;
-  onSave: (values: Record<ConnId, { url: string; key: string }>) => void;
+  onSave: (values: Record<ConnId, { url: string; key: string }>, brapiKey: string) => void;
   onSyncNow: () => void;
 }) {
   const [values, setValues] = React.useState<Record<ConnId, { url: string; key: string }>>(() => ({
@@ -760,6 +760,8 @@ function ConexoesSheet({
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [importados, setImportados] = React.useState<ConnId[]>([]);
   const [importMsg, setImportMsg] = React.useState('');
+  const [brapiKey, setBrapiKey] = React.useState('');
+  const [brapiImportada, setBrapiImportada] = React.useState(false);
 
   const aplicarImportacao = React.useCallback((base: Record<ConnId, { url: string; key: string }>, avisar: boolean) => {
     const { valores, importados: novos } = importarDoAparelho(base);
@@ -771,9 +773,11 @@ function ConexoesSheet({
       setValues(valores);
       setImportados((prev) => Array.from(new Set([...prev, ...novos])));
     }
+    const brapi = importarChaveBrapiDoAparelho();
+    if (brapi.importada) { setBrapiKey(brapi.chave); setBrapiImportada(true); }
     if (avisar) {
-      setImportMsg(novos.length
-        ? `Importado deste aparelho: ${novos.map((id) => `${CONN_KEYS[id].label} ✓`).join(' · ')}`
+      setImportMsg(novos.length || brapi.importada
+        ? `Importado deste aparelho: ${[...novos.map((id) => `${CONN_KEYS[id].label} ✓`), ...(brapi.importada ? ['brapi ✓'] : [])].join(' · ')}`
         : 'Nada novo neste aparelho: abra o outro app Salro aqui, salve a chave lá e tente de novo.');
     }
     return valores;
@@ -790,6 +794,8 @@ function ConexoesSheet({
       cen: { url: store.getRaw(CONN_KEYS.cen.url), key: store.getRaw(CONN_KEYS.cen.key) }
     };
     setValues(base);
+    setBrapiKey(lerChaveBrapi());
+    setBrapiImportada(false);
     setImportMsg('');
     /* Automatico: chave Salro ja salva neste aparelho entra sozinha,
        sem mostrar o valor; a confirmacao e so o selo na ponte. */
@@ -814,6 +820,17 @@ function ConexoesSheet({
     }
   };
 
+  const handleCopyBrapi = async () => {
+    if (!brapiKey.trim()) return;
+    try {
+      await navigator.clipboard.writeText(brapiKey.trim());
+      setCopiedId('brapi');
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      /* área de transferência indisponível no contexto */
+    }
+  };
+
   return (
     <Sheet
       open={open}
@@ -825,7 +842,7 @@ function ConexoesSheet({
           <Button variant="secondary" onClick={onSyncNow} disabled={syncing} className="flex-1">
             <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} /> Sincronizar
           </Button>
-          <Button onClick={() => onSave(values)} className="flex-1">Salvar</Button>
+          <Button onClick={() => onSave(values, brapiKey)} className="flex-1">Salvar</Button>
         </div>
       }
     >
@@ -883,6 +900,44 @@ function ConexoesSheet({
             />
           </div>
         ))}
+        <div className="rounded-2xl border border-border p-3.5 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[14px] font-semibold text-foreground">
+                Cotações automáticas (brapi.dev)
+                {brapiImportada && <span className="ml-1.5 text-[12px] font-semibold">✓ deste aparelho</span>}
+              </p>
+              <p className="text-[12px] text-muted-foreground">
+                Atualiza ações, FIIs e ETFs da carteira lida do Meu IR ao sincronizar. Tesouro continua manual.
+              </p>
+            </div>
+            {brapiKey.trim() && (
+              <button
+                type="button"
+                onClick={handleCopyBrapi}
+                aria-label="Copiar chave brapi (cole só onde confiar, por exemplo no app Senhas)"
+                title="Inclui a chave secreta: cole só onde confiar"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11.5px] font-semibold text-secondary-foreground cursor-pointer"
+              >
+                {copiedId === 'brapi' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedId === 'brapi' ? 'Copiada' : 'Copiar chave'}
+              </button>
+            )}
+          </div>
+          <SecretInput
+            id="conn-chave-brapi"
+            label="chave brapi"
+            placeholder="Cole sua chave da brapi.dev"
+            value={brapiKey}
+            onChange={(e) => setBrapiKey(e.target.value)}
+            aria-label="Chave brapi"
+          />
+          <p className="text-[12px] text-muted-foreground">
+            Sem chave ainda? Crie uma conta grátis em brapi.dev, gere a chave e cole aqui.
+            Ela fica só neste aparelho, fora de backup, e é a mesma do Meu IR: se já salvou lá
+            neste aparelho, a Central importa sozinha sem mostrar o valor.
+          </p>
+        </div>
       </div>
     </Sheet>
   );

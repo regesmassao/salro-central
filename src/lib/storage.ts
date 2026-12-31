@@ -28,6 +28,7 @@ export const LS = {
   wiseKey: 'central-conn-wise-key',
   cenUrl: 'central-conn-central-url',
   cenKey: 'central-conn-central-key',
+  brapiKey: 'central-brapi-token',
   cacheSal: 'central-cache-salario',
   cacheIr: 'central-cache-ir',
   cacheRec: 'central-cache-recibos',
@@ -156,6 +157,81 @@ export function importarDoAparelho(
     }
   });
   return { valores, importados };
+}
+
+
+/* Chave brapi (v3.3.9, #17): cotações automáticas da carteira lida do
+   Meu IR. Fica só neste aparelho, fora de backup/exportação; nasce
+   mascarada na tela, nunca é exibida em confirmação nem logada.
+   Importa do Meu IR neste aparelho (mdi-brapi-token, mesma origem) sem
+   sobrescrever chave já salva na Central; ao salvar aqui, grava também
+   na chave do Meu IR para os dois apps compartilharem neste aparelho. */
+export const BRAPI_FONTE_MEUI_R = 'mdi-brapi-token';
+
+export function lerChaveBrapi(): string {
+  return store.getRaw(LS.brapiKey).trim();
+}
+
+export function importarChaveBrapiDoAparelho(): { chave: string; importada: boolean } {
+  const atual = lerChaveBrapi();
+  if (atual) return { chave: atual, importada: false };
+  const doMeuIr = store.getRaw(BRAPI_FONTE_MEUI_R).trim();
+  if (!doMeuIr) return { chave: '', importada: false };
+  store.setRaw(LS.brapiKey, doMeuIr);
+  return { chave: doMeuIr, importada: true };
+}
+
+export function salvarChaveBrapi(chave: string): void {
+  const v = chave.trim();
+  store.setRaw(LS.brapiKey, v);
+  store.setRaw(BRAPI_FONTE_MEUI_R, v);
+}
+
+/* Busca cotações na brapi.dev para os ativos de bolsa da carteira do
+   Meu IR (Tesouro fica manual) e devolve as quotes atualizadas por id
+   do ativo. Falha de rede/token não apaga cotação anterior: quem chama
+   mantém o cache como estava. A chave vai só na chamada à brapi. */
+export async function buscarCotacoesBrapi(
+  irData: IrDataShape | null,
+  chave: string
+): Promise<{ quotes: Record<string, { value: number; date: string; time: string; source: string; nome?: string }>; aplicadas: number } | null> {
+  const token = chave.trim();
+  const assets = ((irData && irData.assets) || []).filter(
+    (a) => a && a.id && a.type !== 'tesouro' && /^[A-Z0-9]{4,8}$/.test(String(a.ticker || '').trim().toUpperCase())
+  );
+  if (!token || !assets.length) return null;
+  const tickers = Array.from(new Set(assets.map((a) => String(a.ticker).trim().toUpperCase())));
+  const res = await fetch(
+    `https://brapi.dev/api/quote/${tickers.map((t) => encodeURIComponent(t)).join(',')}?token=${encodeURIComponent(token)}`
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = (await res.json()) as {
+    results?: Array<{ symbol?: string; regularMarketPrice?: number; regularMarketTime?: string; longName?: string; shortName?: string }>;
+  };
+  const porTicker = new Map<string, { value: number; date: string; time: string; nome?: string }>();
+  (Array.isArray(json.results) ? json.results : []).forEach((r) => {
+    const symbol = String(r.symbol || '').trim().toUpperCase();
+    const value = Number(r.regularMarketPrice);
+    if (!symbol || !Number.isFinite(value) || value <= 0) return;
+    const when = r.regularMarketTime ? new Date(r.regularMarketTime) : new Date();
+    const valid = !Number.isNaN(when.getTime());
+    porTicker.set(symbol, {
+      value,
+      date: valid ? isoDayOf(when) : isoDayOf(new Date()),
+      time: valid ? when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '',
+      nome: r.longName || r.shortName || undefined
+    });
+  });
+  const quotes: Record<string, { value: number; date: string; time: string; source: string; nome?: string }> = {};
+  let aplicadas = 0;
+  assets.forEach((a) => {
+    const q = porTicker.get(String(a.ticker).trim().toUpperCase());
+    if (!q) return;
+    const anterior = irData?.quotes?.[a.id] as { nome?: string } | undefined;
+    quotes[a.id] = { ...q, source: 'brapi', nome: q.nome || anterior?.nome };
+    aplicadas += 1;
+  });
+  return aplicadas ? { quotes, aplicadas } : null;
 }
 
 export function runCycleMigration1615(): void {

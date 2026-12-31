@@ -4,6 +4,18 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.9 (2026-12-31, issue #17)** — chave brapi em Conexões e pontes:
+  cartão "Cotações automáticas (brapi.dev)" com `SecretInput` mascarado
+  + olho Mostrar/Ocultar e botão "Copiar chave" com aviso; salva só
+  neste aparelho (`central-brapi-token`, fora de backup) e também na
+  chave do Meu IR (`mdi-brapi-token`) para compartilhar neste aparelho.
+  Importa sozinha do Meu IR neste aparelho sem sobrescrever nem mostrar
+  valor (selo "✓ deste aparelho"). Ao sincronizar, busca cotações de
+  ações/FIIs/ETFs da carteira lida do Meu IR e atualiza só as quotes do
+  cache; Tesouro segue manual; falha mantém cotações anteriores.
+  Versão/cache-bust/SW 3.3.9; manual + teste `test/brapi.test.js` na
+  mesma versão. Dados/sync/login/chaves das pontes intactos.
+  Rollback: reverter o merge da v3.3.9.
 - **v3.3.8 (2026-12-31, issue #13)** — Importar deste aparelho: ao abrir
   Conexões, a Central lê link+chave já salvos por outro app Salro na mesma
   origem (`msj-driveUrl/Key`, `rec-driveUrl/Key`, `ven-driveUrl/Key`,
