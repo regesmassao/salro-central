@@ -20,8 +20,10 @@ import {
   msjMonthYm,
   nivelMedidor,
   painelVida,
+  sinaisLiberdade,
   wiseDebitoMes
 } from '@/lib/salroCalc';
+import { LS, store } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import type { SheetId } from './HojeTab';
 
@@ -29,6 +31,7 @@ interface VidaTabProps {
   painel: ReturnType<typeof painelVida>;
   salInner: Record<string, unknown> | null;
   irData: IrDataShape | null;
+  venData: Record<string, unknown> | null;
   anuais: AnualItem[];
   saques: SaqueItem[];
   wiseTransfers: WiseTransfer[];
@@ -43,6 +46,7 @@ export function VidaTab({
   painel,
   salInner,
   irData,
+  venData,
   anuais,
   saques,
   wiseTransfers,
@@ -65,8 +69,34 @@ export function VidaTab({
 
   const salMonth = salInner ? msjMonthYm(salInner, ym) : null;
   const wiseDebito = wiseDebitoMes(wiseTransfers, wiseActivities, ym, cycleCloseDay);
+  /* Medidor de Liberdade (v3.3.13): manual persistido neste aparelho
+     prevalece; sem manual, o automático lê os sinais dos apps já
+     sincronizados (fonte de cada sinal aparece na tela). */
+  const [nivelManual, setNivelManual] = React.useState<string | null>(() => {
+    const salvo = store.get<{ id?: string } | null>(LS.nivelManual, null);
+    return salvo && typeof salvo.id === 'string' ? salvo.id : null;
+  });
+  const escolherNivel = (id: string) => {
+    setNivelManual(id);
+    store.set(LS.nivelManual, { id, em: isoDayOf(new Date()) });
+  };
+  const usarAutomatico = () => {
+    setNivelManual(null);
+    try { localStorage.removeItem(LS.nivelManual); } catch { /* armazenamento indisponível: fica só nesta tela */ }
+  };
+  const sinais = sinaisLiberdade({
+    serie: yen.serie,
+    ymAtual: ym,
+    venData,
+    patrimonio: brl.invest?.cost ?? null,
+    metaValor: brl.meta?.goal,
+    prov12: brl.invest?.prov12 ?? null
+  });
   const medidor = nivelMedidor({
     placar: irData?.placarLiberdade || null,
+    manualId: nivelManual,
+    automaticoId: sinais.automaticoId,
+    transicaoId: sinais.transicaoId,
     metaValor: brl.meta?.goal,
     patrimonio: brl.invest?.cost ?? null
   });
@@ -399,40 +429,92 @@ export function VidaTab({
         </CardContent>
       </Card>
 
-      {/* Medidor de nível de riqueza */}
+      {/* Medidor de nível de riqueza (v3.3.13): toque escolhe o nível
+          manual (fica salvo neste aparelho e prevalece, com selo);
+          sem manual, o automático mostra os sinais de cada app. */}
       <Card>
         <CardHeader className="pb-1">
           <p className="text-[12px] font-semibold text-muted-foreground">Medidor de Liberdade</p>
-          <CardTitle className="text-[16px]">
-            {medidor.atual ? `Nível atual: ${medidor.atual.nome}` : 'Nível ainda não definido'}
+          <CardTitle className="text-[20px]">
+            {medidor.atual
+              ? `Nível atual: ${medidor.atual.nome}${medidor.transicaoPara ? ` → ${medidor.transicaoPara.nome}` : ''}`
+              : 'Nível ainda não definido'}
           </CardTitle>
+          {medidor.atual && (
+            <p className="text-[12.5px] text-muted-foreground">
+              {medidor.origem === 'manual'
+                ? 'Selo: manual — você escolheu tocando na escada. O automático continua calculado abaixo.'
+                : medidor.origem === 'automatico'
+                  ? 'Selo: automático — calculado dos apps sincronizados (sinais abaixo). Toque num nível para escolher manual.'
+                  : 'Selo: placar do Meu IR. Toque num nível para escolher manual.'}
+            </p>
+          )}
+          {!medidor.atual && (
+            <p className="text-[12.5px] text-muted-foreground">
+              Ainda sem evidência suficiente nos apps. Toque no seu nível na escada para definir agora — fica salvo neste aparelho.
+            </p>
+          )}
         </CardHeader>
         <CardContent className="space-y-3 pt-2">
+          {medidor.atual && <p className="text-[13.5px] leading-relaxed text-foreground">{medidor.atual.def}</p>}
           {medidor.evidencia && (
             <p className="text-[13px] leading-relaxed text-muted-foreground">{medidor.evidencia}</p>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Escolher seu nível na escada da liberdade">
             {medidor.niveis.map((n, i) => (
-              <div
+              <button
                 key={n.id}
+                type="button"
+                aria-pressed={n.estado === 'atual'}
+                onClick={() => escolherNivel(n.id)}
                 className={cn(
-                  'rounded-xl border px-3 py-2 text-[12px]',
+                  'min-h-[52px] rounded-xl border px-3 py-2 text-left text-[13px] transition-colors active:bg-[#7C5CD6]/25',
                   n.estado === 'atual'
-                    ? 'border-primary bg-accent text-accent-foreground font-semibold'
+                    ? 'border-[#7C5CD6] bg-[#7C5CD6]/15 font-bold text-foreground'
                     : n.estado === 'vencido'
                       ? 'border-border bg-muted/60 text-foreground'
                       : 'border-border bg-card text-muted-foreground'
                 )}
               >
                 <span className="tabular-nums opacity-70">{i + 1}.</span> {n.nome}
-              </div>
+                {n.estado === 'vencido' ? ' ✓' : n.estado === 'atual' ? ' ●' : ''}
+              </button>
             ))}
           </div>
+          <p className="text-[12px] text-muted-foreground">
+            Toque num nível para marcar como seu (manual). Toque marca em violeta e fica salvo neste aparelho.
+          </p>
+          {medidor.origem === 'manual' && (
+            <button
+              type="button"
+              onClick={usarAutomatico}
+              className="min-h-[48px] rounded-xl border border-[#7C5CD6] px-4 text-[13.5px] font-semibold text-foreground active:bg-[#7C5CD6]/25"
+            >
+              Usar o automático{medidor.automatico ? ` (${medidor.automatico.nome})` : ''}
+            </button>
+          )}
           {medidor.proximoPortao && (
-            <p className="text-[12.5px] text-muted-foreground">
-              Próximo passo: <span className="font-medium text-foreground">{medidor.proximoPortao}</span>
+            <p className="text-[13px] text-muted-foreground">
+              Próximo portão: <span className="font-semibold text-foreground">{medidor.proximoPortao}</span>
             </p>
           )}
+          {sinais.consolidadoJogador && (
+            <p className="text-[13px] font-semibold text-foreground">
+              Jogador consolidado pelos apps: vendas repetidas com lucro líquido positivo por 3 meses seguidos. Construtor (automatizar/equipe) só você marca no manual.
+            </p>
+          )}
+          <div className="space-y-2 rounded-xl bg-muted/70 px-3.5 py-3">
+            <p className="text-[12px] font-semibold text-muted-foreground">De onde vem cada sinal (automático)</p>
+            {sinais.sinais.map((sinal) => (
+              <p key={sinal.fonte} className="text-[12.5px] leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground">{sinal.ok === true ? '✓ ' : sinal.ok === false ? '○ ' : '… '}{sinal.fonte}:</span>{' '}
+                <span className="salro-sensitive">{sinal.texto}</span>
+              </p>
+            ))}
+            <p className="text-[12px] text-muted-foreground">
+              ¥ e R$ separados, sem conversão. Sem evidência nos apps, o automático não promove ninguém.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

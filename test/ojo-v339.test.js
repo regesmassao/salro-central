@@ -66,13 +66,13 @@ test('toque maior: botão 58, campo 52/16, olho segredo 52', () => {
   assert.match(ler('src/components/ui/input.tsx'), /SecretInput/);
 });
 
-test('versão 3.3.12 em package, manifest absoluto, SW e rodapé', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.12');
+test('versão 3.3.13 em package, manifest absoluto, SW e rodapé', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.13');
   const man = JSON.parse(ler('public/manifest.webmanifest'));
   assert.equal(man.id, '/salro-central/');
-  for (const ic of man.icons) assert.match(ic.src, /^\/salro-central\/icon[-\w.]*\?v=3\.3\.12$/);
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-12/);
-  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.12/);
+  for (const ic of man.icons) assert.match(ic.src, /^\/salro-central\/icon[-\w.]*\?v=3\.3\.13$/);
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-13/);
+  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.13/);
   assert.match(ler('manual-dos-apps-central.md'), /v3\.3\.9/);
   assert.match(ler('STATUS.md'), /v3\.3\.9/);
 });

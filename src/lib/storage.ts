@@ -46,6 +46,7 @@ export const LS = {
   cycleStartDay: 'central-cycleStartDay',
   cycleCloseDay: 'central-cycleCloseDay',
   valoresOcultos: 'salro-valores-ocultos',
+  nivelManual: 'central-nivel-liberdade-manual',
   conta: 'sm-conta',
   theme: 'salro-central-theme'
 } as const;
@@ -438,6 +439,8 @@ export function makeDemoData(ref: Date): {
 
   const per = periodOfYm(ym, null);
   const venData: Record<string, unknown> = {
+    config: { taxPct: 20, fees: { kiwify: { pct: 8.99, fixed: 2.49 } } },
+    despesas: [],
     vendas: [1, 2, 3].map((i) => ({
       id: `dv${i}`, date: isoDayOf(ref), product: 'Miniguia Japão (demo)', channel: 'kiwify', gross: 47
     })),

@@ -1,5 +1,14 @@
 # Manual dos apps Salro — capítulo: Central
 
+> Atualização v3.3.13 (2026-12-31): **Medidor de Liberdade corrigido** —
+> ele dizia "Nível ainda não definido" e não dava para selecionar.
+> Agora, em **📈 Vida → Bloco R$ → Medidor de Liberdade**, **toque num
+> nível da escada** para marcar o seu: fica salvo neste aparelho, com
+> selo **manual**, e prevalece. Sem escolha manual, o nível é
+> **automático**, calculado dos apps já sincronizados, e a tela mostra
+> **de onde vem cada sinal** (Salário + Recibos, Meu IR, Salro
+> Vendas). Botão **Usar o automático** desfaz a escolha manual.
+>
 > Atualização v3.3.12 (2026-12-31): **Recibos JP na Central corrigido** —
 > a leitura da ponte agora guarda só os números (sem foto/texto dos
 > recibos, que estouravam o espaço do aparelho e faziam o cartão ficar
@@ -228,23 +237,36 @@ R$ continuam separados, nunca somados.
 
 ## Liberdade financeira: seu nível
 
-1. Na aba **📈 Vida**, toque na barra do nível (ou no cartão **🇧🇷 Brasil**) para abrir o bloco **Liberdade financeira — seu nível**. Nele, a palavra grande é o seu
-   nível de hoje na escada: vítima → sobrevivente → trabalhador → jogador →
-   construtor → arquiteto → soberano → visionário.
-2. Se aparecer uma seta (ex.: **Trabalhador → Jogador**), você está em
-   transição para o próximo nível.
-3. Toque em qualquer nível da escada para ler, em português simples, o que
-   ele significa. Nível com ✓ já foi vencido.
-4. **"Por que estou aqui"** é a evidência registrada no placar do mês.
-5. **"Para consolidar o próximo nível"** é o próximo passo, em uma frase
-   que dá para conferir no placar seguinte.
-6. A barra mostra quantos **% da meta de R$ 2 milhões** você já tem, com o
-   valor investido lido do app Meu IR e a data dessa leitura.
-7. Se aparecer "patrimônio ainda não lido", a Central ainda não conseguiu
-   ler o Meu IR — confira a ponte em **☰ Mais → ⚙️ Conexões**. Nenhum número é
-   inventado: sem leitura, não há %.
-
-O nível vem do placar mensal — a Central mostra, ela não decide sozinha.
+1. Na aba **📈 Vida**, no **Bloco R$ (Brasil)**, desça até o cartão
+   **Medidor de Liberdade**. A palavra grande é o seu nível de hoje na
+   escada: vítima → sobrevivente → trabalhador → jogador → construtor →
+   arquiteto → soberano → visionário. Se aparecer uma seta (ex.:
+   **Trabalhador → Jogador**), você está a caminho do próximo nível.
+2. **Para definir você mesmo:** toque num nível da escada. O toque marca
+   em violeta, fica salvo neste aparelho e aparece o selo **manual** —
+   a sua escolha prevalece sobre o cálculo. Para voltar ao cálculo,
+   toque **Usar o automático**.
+3. **Sem escolha manual, o nível é automático** (selo **automático**),
+   calculado só dos dados já sincronizados, sem inventar nada:
+   - **Salário + Recibos:** a sobra média dos últimos meses fechados
+     (salário menos gastos, em ¥).
+   - **Meu IR:** patrimônio investido e quantos % da meta de
+     R$ 2 milhões ele representa (em R$, separado do ¥).
+   - **Salro Vendas:** quantas vendas registradas, em quantos meses, e
+     se o lucro líquido foi positivo por 3 meses seguidos.
+   Embaixo do cartão, **"De onde vem cada sinal"** mostra esses três
+   sinais com a fonte de cada um. Se um app ainda não foi lido, o sinal
+   diz isso — sincronize em **☰ Mais → ⚙️ Conexões e pontes**.
+4. **Os portões são honestos:** de Trabalhador para Jogador é a
+   **primeira venda real a um estranho** (se a venda registrada foi
+   família ou teste, marque Trabalhador no manual). Jogador consolida
+   com **vendas repetidas e lucro líquido positivo por 3 meses
+   seguidos**. Arquiteto é a **meta de R$ 2 milhões** atingida no
+   Meu IR. Construtor, Soberano e Visionário dependem de automação,
+   equipe e legado — isso não aparece nos apps, então só você marca
+   no manual. Sem evidência, o automático não promove ninguém.
+5. **Próximo portão** é o próximo passo, em uma frase que dá para
+   conferir nos apps.
 
 ## Anuais previstas (despesas do ano)
 

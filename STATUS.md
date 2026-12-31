@@ -4,6 +4,26 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.13 (2026-12-31)** — Medidor de Liberdade corrigido: dizia
+  "Nível ainda não definido" e não dava para selecionar. Causa:
+  `nivelMedidor` só lia `irData.placarLiberdade`, campo que nenhum app
+  gravava (só existia no demo), e a escada na VidaTab era texto parado.
+  Correção: escada tocável (toque marca violeta, `aria-pressed`),
+  seleção manual persistida neste aparelho (`central-nivel-liberdade-manual`,
+  fora de backup) prevalecendo com selo manual; sem manual, automático
+  conservador dos dados já sincronizados via `sinaisLiberdade`
+  (sobra Salário−Recibos últimos meses fechados ¥; patrimônio/% meta
+  R$2M Meu IR; vendas/meses/lucro líquido 3 meses Salro Vendas com a
+  conta de taxa/reserva da config do backup — sem config não inventa),
+  fonte de cada sinal na tela, botão "Usar o automático", placar
+  antigo só reserva. Portões 6A: trabalhador→jogador 1ª venda estranho
+  (ressalva família/teste no sinal), consolida lucro+ 3 meses,
+  arquiteto meta 100%; construtor/soberano/visionário só manual.
+  App passa `venData` à VidaTab; demo ganhou config/despesas.
+  Versão/cache-bust/SW 3.3.13; manual + teste
+  `test/medidor-liberdade.test.js` na mesma versão. Dados/chaves/login/
+  quadradinhos/OJO intactos. Rollback: reverter merge v3.3.13 (chave
+  manual órfã é inofensiva).
 - **v3.3.12 (2026-12-31)** — bug Recibos JP: sincronizava com ✓ mas
   cartão ficava "Sem conexão / Configure a ponte". Causa: cache da
   ponte guardava o backup inteiro (foto data:image + OCR por item,

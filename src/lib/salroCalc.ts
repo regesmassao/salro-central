@@ -693,39 +693,227 @@ export function anuaisSummary(list: AnualItem[]) {
   return { items, provisaoMes: items.reduce((s, a) => s + a.provisao, 0) };
 }
 
+/* Medidor de Liberdade (v3.3.13): antes o nível só vinha de
+   irData.placarLiberdade — campo que nenhum app gravava (só existia no
+   demo), então a tela dizia "Nível ainda não definido" e não dava para
+   selecionar. Agora: (1) seleção manual persistida neste aparelho, que
+   prevalece com selo "manual"; (2) cálculo automático conservador a
+   partir dos dados já sincronizados (Salário, Recibos, Meu IR, Vendas),
+   com a fonte de cada sinal escrita na tela; (3) placar antigo do Meu
+   IR só como reserva. Automático nunca inventa: sem evidência nos
+   apps, não promove (construtor/soberano/visionário dependem de
+   automação, equipe e legado — nada disso aparece nos apps, então só
+   o manual marca). Portões (plano liberdade, seção 6A):
+   trabalhador→jogador = primeira venda a um estranho; consolida
+   jogador = vendas repetidas + lucro líquido positivo por 3 meses;
+   arquiteto = meta R$ 2 milhões atingida no Meu IR. */
 export const NIVEIS_LIBERDADE = [
-  { id: 'vitima', nome: 'Vítima', def: 'O dinheiro manda: falta no fim do mês e cada imprevisto vira dívida. O passo seguinte é saber quanto entra e quanto sai.' },
-  { id: 'sobrevivente', nome: 'Sobrevivente', def: 'As contas fecham no zero a zero, sem sobra. O passo seguinte é fazer sobrar um pouco todo mês.' },
-  { id: 'trabalhador', nome: 'Trabalhador', def: 'Sobra dinheiro do trabalho e ele é investido todo mês. O passo seguinte é criar renda fora das suas horas.' },
-  { id: 'jogador', nome: 'Jogador', def: 'Uma segunda fonte de renda já vende de verdade. O passo seguinte é crescer até cobrir parte das contas.' },
-  { id: 'construtor', nome: 'Construtor', def: 'A renda construída paga parte real da vida e o patrimônio cresce todo mês.' },
-  { id: 'arquiteto', nome: 'Arquiteto', def: 'Patrimônio e rendas cobrem o custo de vida: trabalhar vira escolha.' },
-  { id: 'soberano', nome: 'Soberano', def: 'Liberdade com folga: o dinheiro trabalha e o tempo é seu.' },
-  { id: 'visionario', nome: 'Visionário', def: 'A liberdade vira legado e ajuda outras pessoas além de você.' }
+  { id: 'vitima', nome: 'Vítima', def: 'O dinheiro manda: falta no fim do mês e cada imprevisto vira dívida.', portao: 'Gerar renda e fechar o mês sem faltar.' },
+  { id: 'sobrevivente', nome: 'Sobrevivente', def: 'As contas fecham no zero a zero, sem sobra.', portao: 'Fechar o mês com sobra positiva.' },
+  { id: 'trabalhador', nome: 'Trabalhador', def: 'Sobra dinheiro do trabalho e ele é investido. Ainda troca tempo por dinheiro.', portao: 'Primeira venda real a um estranho (renda fora das suas horas).' },
+  { id: 'jogador', nome: 'Jogador', def: 'Negócio próprio já vende de verdade; você ainda é o negócio.', portao: 'Consolidar: vendas repetidas e lucro líquido positivo por 3 meses seguidos.' },
+  { id: 'construtor', nome: 'Construtor', def: 'Expande produtos/canais, automatiza e pode ter poucas pessoas ajudando.', portao: 'Processos e operadores rodando sem você em tudo.' },
+  { id: 'arquiteto', nome: 'Arquiteto', def: 'Patrimônio e rendas cobrem o custo de vida: trabalhar vira escolha.', portao: 'Manter a cobertura com folga (meta atingida e renda cobrindo a vida).' },
+  { id: 'soberano', nome: 'Soberano', def: 'Liberdade real de tempo e lugar: a renda cobre a vida com folga.', portao: 'Usar a liberdade para construir legado.' },
+  { id: 'visionario', nome: 'Visionário', def: 'A liberdade vira legado e ajuda outras pessoas além de você.', portao: '—' }
 ];
+
+export interface SinalLiberdade {
+  fonte: string;
+  texto: string;
+  ok: boolean | null;
+}
+
+interface VendaBruta { date?: unknown; gross?: unknown; channel?: unknown; status?: unknown }
+interface DespesaBruta { date?: unknown; amount?: unknown; currency?: unknown }
+
+/* Lucro de uma venda com a mesma conta do Salro Vendas (taxa da
+   plataforma + reserva), usando a config que veio no backup. Sem
+   config no backup, retorna null: a Central não inventa taxa. */
+function lucroVendaCentavos(v: VendaBruta, config: Record<string, unknown> | null): number | null {
+  if (!config) return null;
+  const fees = (config.fees && typeof config.fees === 'object' ? config.fees : null) as
+    Record<string, { pct?: unknown; fixed?: unknown }> | null;
+  if (!fees) return null;
+  const canal = typeof v.channel === 'string' && fees[v.channel] ? v.channel : 'kiwify';
+  const cfg = fees[canal];
+  if (!cfg) return null;
+  const brutoCent = Math.round((Number(v.gross) || 0) * 100);
+  const taxa = Math.round((brutoCent * (Number(cfg.pct) || 0)) / 100) + Math.round((Number(cfg.fixed) || 0) * 100);
+  const liquido = brutoCent - taxa;
+  const reserva = Math.round((liquido * (Number(config.taxPct) || 0)) / 100);
+  return liquido - reserva;
+}
+
+export function sinaisLiberdade(opts: {
+  serie?: Array<{ ym: string; net: number | null; saiu: number | null; sobra: number | null }> | null;
+  ymAtual?: string | null;
+  venData?: Record<string, unknown> | null;
+  patrimonio?: number | null;
+  metaValor?: number | null;
+  prov12?: number | null;
+}) {
+  const sinais: SinalLiberdade[] = [];
+  const goal = Number(opts.metaValor) > 0 ? Number(opts.metaValor) : 2000000;
+  const patrimonio = opts.patrimonio == null || !Number.isFinite(Number(opts.patrimonio)) ? null : Number(opts.patrimonio);
+  const metaPct = patrimonio == null ? null : (patrimonio / goal) * 100;
+
+  /* Sobra Salário − Recibos: só meses fechados (o período atual ainda
+     está andando e não prova nada). */
+  const fechados = (opts.serie || []).filter(
+    (m) => m && m.sobra != null && m.net != null && m.ym !== opts.ymAtual
+  );
+  const ultimos3 = fechados.slice(-3);
+  const sobraMedia = ultimos3.length
+    ? ultimos3.reduce((s, m) => s + (m.sobra as number), 0) / ultimos3.length
+    : null;
+  const mesesSobraPositiva = ultimos3.filter((m) => (m.sobra as number) > 0).length;
+  if (sobraMedia == null) {
+    sinais.push({ fonte: 'Salário + Recibos', texto: 'Sem mês fechado com salário e gastos lidos ainda — sincronize os dois apps.', ok: null });
+  } else {
+    sinais.push({
+      fonte: 'Salário + Recibos',
+      texto: `Sobra média dos últimos ${ultimos3.length} ${ultimos3.length === 1 ? 'mês fechado' : 'meses fechados'}: ${fmtJPY(Math.round(sobraMedia))} (${mesesSobraPositiva} de ${ultimos3.length} com sobra positiva).`,
+      ok: sobraMedia > 0
+    });
+  }
+
+  /* Meu IR: patrimônio e % da meta. */
+  if (patrimonio == null) {
+    sinais.push({ fonte: 'Meu IR', texto: 'Patrimônio ainda não lido — conecte/sincronize o Meu IR para confirmar investimento e % da meta.', ok: null });
+  } else {
+    sinais.push({
+      fonte: 'Meu IR',
+      texto: `Patrimônio a custo ${fmtBRL(patrimonio)} = ${fmtPctPlain(metaPct)} da meta de ${fmtBRL(goal)}${opts.prov12 != null ? `; proventos 12 meses ${fmtBRL(opts.prov12)}` : ''}.`,
+      ok: patrimonio > 0
+    });
+  }
+
+  /* Vendas: vendas ativas (reembolsada fora), meses com venda e lucro
+     líquido por mês (lucro das vendas − despesas em R$ do mês). */
+  let ven: Record<string, unknown> | null = opts.venData || null;
+  if (ven && ven.data && typeof ven.data === 'object' && !Array.isArray(ven.vendas)) {
+    ven = ven.data as Record<string, unknown>;
+  }
+  const vendasRaw = ven && Array.isArray(ven.vendas) ? (ven.vendas as VendaBruta[]) : null;
+  const ativas = (vendasRaw || []).filter(
+    (v) => v && v.status !== 'reembolsada' && Number(v.gross) > 0 && typeof v.date === 'string'
+  );
+  const config = ven && ven.config && typeof ven.config === 'object'
+    ? (ven.config as Record<string, unknown>) : null;
+  const despesas = ven && Array.isArray(ven.despesas) ? (ven.despesas as DespesaBruta[]) : [];
+  const lucroPorMes = new Map<string, number>();
+  let lucroCalculavel = ativas.length > 0;
+  ativas.forEach((v) => {
+    const lucro = lucroVendaCentavos(v, config);
+    if (lucro == null) { lucroCalculavel = false; return; }
+    const ym = String(v.date).slice(0, 7);
+    lucroPorMes.set(ym, (lucroPorMes.get(ym) || 0) + lucro);
+  });
+  let despesaOutraMoeda = false;
+  despesas.forEach((d) => {
+    if (!d || typeof d.date !== 'string' || !Number.isFinite(Number(d.amount))) return;
+    if (d.currency && d.currency !== 'BRL') { despesaOutraMoeda = true; return; }
+    const ym = d.date.slice(0, 7);
+    lucroPorMes.set(ym, (lucroPorMes.get(ym) || 0) - Math.round(Number(d.amount) * 100));
+  });
+  const mesesComVenda = new Set(ativas.map((v) => String(v.date).slice(0, 7)));
+  /* 3 meses seguidos fechados com lucro > 0, terminando no mês
+     fechado mais recente com movimento (venda ou despesa). */
+  const mesesLucro = [...lucroPorMes.keys()].filter((ym) => ym !== opts.ymAtual).sort();
+  let sequenciaLucro = 0;
+  for (let i = mesesLucro.length - 1; i >= 0; i--) {
+    const esperado = i === mesesLucro.length - 1 ? mesesLucro[i] : ymShift(mesesLucro[i + 1], -1);
+    if (mesesLucro[i] !== esperado || (lucroPorMes.get(mesesLucro[i]) || 0) <= 0) break;
+    sequenciaLucro++;
+  }
+  const consolidadoJogador = lucroCalculavel && !despesaOutraMoeda && sequenciaLucro >= 3 && mesesComVenda.size >= 3;
+  if (!vendasRaw) {
+    sinais.push({ fonte: 'Salro Vendas', texto: 'Vendas ainda não lidas — conecte/sincronize o Salro Vendas.', ok: null });
+  } else if (ativas.length === 0) {
+    sinais.push({ fonte: 'Salro Vendas', texto: 'Nenhuma venda registrada ainda. Portão do Jogador: primeira venda real a um estranho.', ok: false });
+  } else {
+    sinais.push({
+      fonte: 'Salro Vendas',
+      texto: `${ativas.length} ${ativas.length === 1 ? 'venda registrada' : 'vendas registradas'} em ${mesesComVenda.size} ${mesesComVenda.size === 1 ? 'mês' : 'meses'}${lucroCalculavel ? `; lucro líquido positivo em ${sequenciaLucro} ${sequenciaLucro === 1 ? 'mês seguido' : 'meses seguidos'} (meta de consolidação: 3)` : '; lucro mensal não calculável sem a config de taxas no backup'}${despesaOutraMoeda ? '; há despesa em outra moeda não convertida — consolidação não confirmada' : ''}. Se alguma venda foi família/teste, escolha o nível manual abaixo.`,
+      ok: true
+    });
+  }
+
+  /* Nível automático: conservador, só com evidência. */
+  let automaticoId: string | null = null;
+  let transicaoId: string | null = null;
+  const investe = patrimonio != null && patrimonio > 0;
+  if (metaPct != null && metaPct >= 100) {
+    automaticoId = 'arquiteto';
+  } else if (ativas.length >= 1) {
+    automaticoId = 'jogador';
+    transicaoId = consolidadoJogador ? 'construtor' : null;
+  } else if (sobraMedia != null && sobraMedia > 0 && investe) {
+    automaticoId = 'trabalhador';
+    transicaoId = 'jogador';
+  } else if (sobraMedia != null && sobraMedia > 0) {
+    automaticoId = 'sobrevivente';
+    transicaoId = 'trabalhador';
+  } else if (sobraMedia != null && sobraMedia <= 0) {
+    automaticoId = 'sobrevivente';
+    transicaoId = 'trabalhador';
+  } else if (investe) {
+    /* Sem sobra lida, patrimônio sozinho não prova nível: fica sem
+       automático e a tela pede sincronizar/manual. */
+    automaticoId = null;
+  }
+  return {
+    sinais,
+    automaticoId,
+    transicaoId,
+    consolidadoJogador,
+    sequenciaLucro,
+    vendasQtd: ativas.length,
+    mesesComVenda: mesesComVenda.size,
+    sobraMedia,
+    metaPct
+  };
+}
 
 export function nivelMedidor(opts: {
   placar?: IrDataShape['placarLiberdade'] | null;
+  manualId?: string | null;
+  automaticoId?: string | null;
+  transicaoId?: string | null;
   metaValor?: number | null;
   patrimonio?: number | null;
   patrimonioLidoEm?: string | null;
 }) {
   const placar = opts.placar && typeof opts.placar === 'object' ? opts.placar : null;
-  const idx = placar ? NIVEIS_LIBERDADE.findIndex((n) => n.id === placar.nivelAtual) : -1;
-  const transIdx = placar && placar.emTransicaoPara
-    ? NIVEIS_LIBERDADE.findIndex((n) => n.id === placar.emTransicaoPara)
-    : -1;
+  const idxDe = (id?: string | null) => (id ? NIVEIS_LIBERDADE.findIndex((n) => n.id === id) : -1);
+  const manualIdx = idxDe(opts.manualId);
+  const autoIdx = idxDe(opts.automaticoId);
+  const placarIdx = placar ? idxDe(placar.nivelAtual) : -1;
+  /* Manual prevalece; depois automático (apps); placar antigo é reserva. */
+  const origem: 'manual' | 'automatico' | 'placar' | null =
+    manualIdx >= 0 ? 'manual' : autoIdx >= 0 ? 'automatico' : placarIdx >= 0 ? 'placar' : null;
+  const idx = origem === 'manual' ? manualIdx : origem === 'automatico' ? autoIdx : placarIdx;
+  let transIdx = -1;
+  if (origem === 'automatico') transIdx = idxDe(opts.transicaoId);
+  else if (origem === 'placar' && placar?.emTransicaoPara) transIdx = idxDe(placar.emTransicaoPara);
+  else if (origem === 'manual') transIdx = idx + 1 < NIVEIS_LIBERDADE.length ? idx + 1 : -1;
   const goal = Number(opts.metaValor) > 0 ? Number(opts.metaValor) : 2000000;
   const invested = opts.patrimonio == null || !Number.isFinite(Number(opts.patrimonio)) ? null : Number(opts.patrimonio);
+  const atual = idx >= 0 ? NIVEIS_LIBERDADE[idx] : null;
   return {
     niveis: NIVEIS_LIBERDADE.map((n, i) => ({
       ...n,
       estado: idx < 0 ? 'futuro' : i < idx ? 'vencido' : i === idx ? 'atual' : 'futuro'
     })),
-    atual: idx >= 0 ? NIVEIS_LIBERDADE[idx] : null,
+    atual,
+    origem,
+    automatico: autoIdx >= 0 ? NIVEIS_LIBERDADE[autoIdx] : null,
     transicaoPara: transIdx > idx ? NIVEIS_LIBERDADE[transIdx] : null,
-    evidencia: placar?.evidencia ? String(placar.evidencia) : null,
-    proximoPortao: placar?.proximoPortao ? String(placar.proximoPortao) : null,
+    evidencia: origem === 'placar' && placar?.evidencia ? String(placar.evidencia) : null,
+    proximoPortao: origem === 'placar' && placar?.proximoPortao
+      ? String(placar.proximoPortao)
+      : atual ? atual.portao : null,
     placarData: placar?.placarData ? String(placar.placarData) : null,
     meta: invested == null ? null : { goal, invested, pct: (invested / goal) * 100 },
     patrimonioLidoEm: opts.patrimonioLidoEm || null
