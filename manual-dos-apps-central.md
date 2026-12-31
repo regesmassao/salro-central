@@ -1,5 +1,18 @@
 # Manual dos apps Salro — capítulo: Central
 
+> Atualização v3.3.10 (2026-12-31): **cotações automáticas (brapi.dev)**
+> — em **☰ Mais → ⚙️ Conexões e pontes**, no fim da lista, fica o cartão
+> **Cotações automáticas (brapi.dev)**. Cole sua chave da brapi.dev ali:
+> ela nasce em bolinhas, com olho **Mostrar/Ocultar** e botão **Copiar
+> chave** (cole só onde confiar, por exemplo no app Senhas). Toque
+> **Salvar** e depois **Sincronizar**: ações, FIIs e ETFs da carteira
+> lida do Meu IR atualizam sozinhos; Tesouro Direto continua manual.
+> Sem chave? Crie conta grátis em brapi.dev e gere a chave. Se você já
+> salvou a mesma chave no Meu IR neste aparelho, a Central importa
+> sozinha, sem mostrar o valor — aparece o selo **✓ deste aparelho**.
+> A chave fica só neste aparelho e não entra em backup.
+>
+
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
 > Atualização v3.3.9 (2026-12-31): **tela mais fácil de ler (padrão

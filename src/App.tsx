@@ -44,8 +44,11 @@ import {
   CONN_KEYS,
   type ConnId,
   LS,
+  buscarCotacoesBrapi,
   extractInnerData,
   fetchBridgeJson,
+  importarChaveBrapiDoAparelho,
+  salvarChaveBrapi,
   loadInitialAnuais,
   loadInitialChecklist,
   loadInitialComprovantes,
@@ -167,6 +170,25 @@ export function App() {
       } catch {
         results.push('Wise: erro');
       }
+    }
+
+    /* Cotações brapi: usa a chave salva/importada do Meu IR neste
+       aparelho e atualiza só as quotes do cache do Meu IR. Falha aqui
+       nunca apaga cotação anterior nem trava as pontes. */
+    try {
+      const { chave } = importarChaveBrapiDoAparelho();
+      const rawIr = store.get<unknown>(LS.cacheIr, null);
+      const irData = extractInnerData<IrDataShape>(rawIr);
+      if (chave && irData && rawIr && typeof rawIr === 'object') {
+        const atualizadas = await buscarCotacoesBrapi(irData, chave);
+        if (atualizadas) {
+          irData.quotes = { ...(irData.quotes || {}), ...atualizadas.quotes };
+          store.set(LS.cacheIr, rawIr);
+          results.push(`brapi ✓ ${atualizadas.aplicadas} cotações`);
+        }
+      }
+    } catch {
+      results.push('brapi: erro (cotações anteriores mantidas)');
     }
 
     store.setRaw(LS.lastSyncOk, new Date().toISOString());
@@ -335,11 +357,12 @@ export function App() {
     }
   };
 
-  const saveConnections = (values: Record<ConnId, { url: string; key: string }>) => {
+  const saveConnections = (values: Record<ConnId, { url: string; key: string }>, brapiKey: string) => {
     (['sal', 'rec', 'ir', 'ven', 'wise', 'cen'] as ConnId[]).forEach((id) => {
       store.setRaw(CONN_KEYS[id].url, values[id].url.trim());
       store.setRaw(CONN_KEYS[id].key, values[id].key.trim());
     });
+    salvarChaveBrapi(brapiKey);
     setCacheVersion((v) => v + 1);
     setSyncMessage('Conexões salvas neste aparelho.');
     void syncNow(true);
