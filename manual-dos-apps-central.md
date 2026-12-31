@@ -2,6 +2,14 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.8 (2026-12-31): **conexão do Vendas importada do
+> mesmo aparelho** — se o Vendas já tiver link e chave da nuvem salvos
+> neste celular e a conexão Vendas da Central estiver vazia, a Central
+> importa sozinha ao abrir, sem mostrar a chave e sem sobrescrever uma
+> conexão que você já tenha colocado. Se ainda não tiver no Vendas, use
+> no Vendas o botão **Copiar acesso (inclui a chave)** e cole só onde
+> confiar. Nada muda nos seus dados.
+> |
 > Atualização v3.3.7 (2026-12-31): **login só na primeira vez** — depois
 > de entrar uma vez neste aparelho, a Central abre direto nas próximas,
 > inclusive sem internet ou se o servidor falhar por um momento (a sessão

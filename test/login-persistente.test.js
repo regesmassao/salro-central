@@ -38,12 +38,12 @@ test('SW registrado no escopo absoluto, network-first, sem cross-origin', () => 
   assert.match(main, /register\(prod \? '\/salro-central\/sw\.js'/);
   assert.match(main, /scope: '\/salro-central\/'/);
   const sw = ler('public/sw.js');
-  assert.match(sw, /salro-central-v3-3-7/);
+  assert.match(sw, /salro-central-v3-3-8/);
   assert.match(sw, /origin !== self\.location\.origin/);
   assert.match(sw, /method !== 'GET'/);
 });
 
-test('versão 3.3.7', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.7');
+test('versão 3.3.8', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.8');
   assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.7/);
 });

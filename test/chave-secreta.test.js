@@ -51,8 +51,8 @@ test('nenhum console.* em produção (segredo nunca logado)', () => {
   }
 });
 
-test('versão 3.3.7 e cache-bust novos', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.7');
+test('versão 3.3.8 e cache-bust novos', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.8');
   assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.7/);
   assert.match(ler('index.html'), /manifest\.webmanifest\?v=3\.3\.7/);
   assert.match(ler('public/manifest.webmanifest'), /icon-192\.png\?v=3\.3\.7/);

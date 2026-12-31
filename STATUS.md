@@ -4,6 +4,14 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.8 (2026-12-31, issue #14, branch)** — importar conexão do
+  Vendas do mesmo aparelho/origem: se `central-conn-vendas-url/key`
+  estiver vazio e existir `ven-driveUrl/ven-driveKey` salvo pelo
+  Vendas, importa só os campos vazios ao abrir, sem mostrar/logar
+  valor e sem sobrescrever conexão existente. Manual+teste
+  `test/importar-vendas.test.js`, cache `salro-central-v3-3-8`.
+  Dados/sync intactos. Pendente nesta branch: teste executado +
+  publicação aguardando autorização explícita de processar/testar.
 - **v3.3.7 (2026-12-31, issue #11)** — login só na primeira vez:
   sessão em localStorage (`sm-conta`, token revogável, nunca senha) com
   `liberados` lembrados; falha de rede/5xx honra sessão já validada
