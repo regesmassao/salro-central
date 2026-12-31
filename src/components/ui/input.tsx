@@ -61,7 +61,7 @@ export function SecretInput({
   );
 }
 
-/* Quadradinhos copiar/colar (v3.3.11, #20): dois botoes pequenos ao lado
+/* Quadradinhos copiar/colar (v3.3.12, #20): dois botoes pequenos ao lado
    de cada campo — o primeiro copia SO aquele campo, o segundo cola SO
    nele. Icone simples (dois quadradinhos / prancheta), rotulo acessivel
    por campo; segredo avisa tratar como senha. Valor nunca exibido/logado.

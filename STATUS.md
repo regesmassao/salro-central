@@ -4,6 +4,17 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.12 (2026-12-31)** — bug Recibos JP: sincronizava com ✓ mas
+  cartão ficava "Sem conexão / Configure a ponte". Causa: cache da
+  ponte guardava o backup inteiro (foto data:image + OCR por item,
+  vários MB), estourava a cota do localStorage e `store.set` engolia
+  o erro em silêncio. Correção: `compactarCachePonte` guarda só
+  campos usados (rec: id/type/date/store/place/amount/category/
+  dueDate/validUntil/paid; demais pontes sem photo/foto/ocrText nem
+  data: longo), `validarLeituraPonte` exige items[] no Recibos e
+  exists!==false, `store.set` retorna boolean e o ✓ só sai após
+  gravar; erro mostra motivo. Teste `test/recibos-cache-leve.test.js`.
+  Dados/chaves/login intactos. Rollback: reverter merge v3.3.12.
 - **v3.3.11 (2026-12-31, issue #20)** — quadradinhos copiar/colar por
   campo: Reges reclamou do botão "Copiar acesso" por ponte. Conexões e
   pontes: dois quadradinhos pequenos (38px, copiar = dois quadrados,
