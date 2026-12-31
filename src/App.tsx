@@ -46,6 +46,7 @@ import {
   LS,
   extractInnerData,
   fetchBridgeJson,
+  importVendasConnectionFromSameOrigin,
   loadInitialAnuais,
   loadInitialChecklist,
   loadInitialComprovantes,
@@ -69,6 +70,10 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ c
 export function App() {
   React.useEffect(() => {
     runCycleMigration1615();
+    if (importVendasConnectionFromSameOrigin()) {
+      setCacheVersion((v) => v + 1);
+      setSyncMessage('Conexão do Vendas importada deste aparelho.');
+    }
   }, []);
 
   const [tab, setTab] = React.useState<TabId>('hoje');

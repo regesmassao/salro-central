@@ -114,6 +114,31 @@ export const store = {
   }
 };
 
+/* Importa a conexao do Vendas ja salva neste aparelho/origem
+   (ven-driveUrl/ven-driveKey) somente para campos vazios da Central.
+   Nunca sobrescreve conexao existente, nunca mostra nem registra valor. */
+export function importVendasConnectionFromSameOrigin(): boolean {
+  try {
+    const urlAtual = store.getRaw(LS.venUrl, '').trim();
+    const keyAtual = store.getRaw(LS.venKey, '').trim();
+    const urlVendas = store.getRaw('ven-driveUrl', '').trim();
+    const keyVendas = store.getRaw('ven-driveKey', '').trim();
+    let importou = false;
+    if (!urlAtual && urlVendas) {
+      store.setRaw(LS.venUrl, urlVendas);
+      importou = true;
+    }
+    if (!keyAtual && keyVendas) {
+      store.setRaw(LS.venKey, keyVendas);
+      importou = true;
+    }
+    return importou;
+  } catch {
+    /* armazenamento indisponivel: segue sem importar */
+    return false;
+  }
+}
+
 export function runCycleMigration1615(): void {
   try {
     if (!store.getRaw('central-cycleFix1615', '')) {

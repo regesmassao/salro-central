@@ -1,6 +1,6 @@
 {
   "name": "salro-central",
-  "version": "3.3.7",
+  "version": "3.3.8",
   "private": true,
   "description": "Painel da Salro: salário, investimentos, recibos e o checklist da vida no Japão — leitura dos backups na nuvem.",
   "main": "server.js",
