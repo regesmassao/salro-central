@@ -312,3 +312,11 @@ O rodapé mostra o isotipo oficial da Salro sozinho (sem a palavra Salro
 ao lado), com a frase "Valorizando cada momento." e a versão v3.3.15.
 A frase saiu da tela de entrada: ela fica só no rodapé. Uso, login,
 chaves, pontes e dados iguais; nada foi apagado nem migrado.
+
+## Central v3.3.16 — rodapé centrado, padrão do Manual
+O rodapé agora é igual ao do Manual: isotipo oficial da Salro sozinho e
+no meio (56px), filete violeta de detalhe, "Valorizando cada momento."
+no meio, atalhos Hoje/Vida/Apps/Conexões no meio e versão v3.3.16
+legível (14px) no meio. Novo: "Ajuda · dúvidas frequentes" (toque de
+44px) abre salro.com.br/faq/. Uso, login, chaves, pontes e dados
+iguais; nada foi apagado nem migrado.
