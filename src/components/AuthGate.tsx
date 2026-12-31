@@ -19,30 +19,53 @@ export function AuthGate({
   const [showBanner, setShowBanner] = React.useState(false);
   const [motivo, setMotivo] = React.useState('');
   const [msg, setMsg] = React.useState('');
-  const [emailLink, setEmailLink] = React.useState('');
-  const [email, setEmail] = React.useState('');
+  const [emailLink, setEmailLink] = React.useState(() => getSavedAccount()?.email || '');
+  const [email, setEmail] = React.useState(() => getSavedAccount()?.email || '');
   const [senha, setSenha] = React.useState('');
   const [codigo, setCodigo] = React.useState('');
   const [senhaNova, setSenhaNova] = React.useState('');
   const [showReset, setShowReset] = React.useState(false);
   const openedAt = React.useRef(Date.now());
 
+  /* Login só na primeira vez (2026-12-31): a sessão fica neste aparelho
+     (localStorage, token revogável no servidor — nunca a senha) e os
+     produtos já liberados ficam lembrados para abrir sem internet ou
+     com erro transitório do servidor. 401 = sessão revogada/vencida:
+     apaga só o token, mantém e-mail e liberados para entrar de novo. */
+  const pedirPersistencia = () => {
+    try { void navigator.storage?.persist?.(); } catch { /* opcional */ }
+  };
   const saveAccount = (em: string, token: string) => {
-    store.set(LS.conta, { email: em, token });
+    const atual = getSavedAccount();
+    const liberados = atual && atual.email === em && Array.isArray(atual.liberados) ? atual.liberados : [];
+    store.set(LS.conta, { email: em, token, liberados });
+    pedirPersistencia();
     onAuthenticated(em);
+  };
+  const limparToken = () => {
+    const atual = getSavedAccount();
+    if (atual) store.set(LS.conta, { email: atual.email, liberados: atual.liberados || [] });
   };
 
   const confirmar = React.useCallback(async (token: string) => {
-    const r = await fetch(`${API}/conta/eu`, { headers: { Authorization: `Bearer ${token}` } });
-    const d = await r.json();
-    if (r.status === 401) return { ok: false, motivo: 'Sua sessão venceu. Entre de novo.' };
-    if (r.status !== 200) return { ok: false, motivo: 'Não deu para conferir agora. Tente de novo.' };
-    if (d.tokenNovo) store.set(LS.conta, { email: d.email, token: d.tokenNovo });
-    if (Array.isArray(d.liberados) && d.liberados.includes(PRODUTO)) {
-      return { ok: true, email: String(d.email || '') };
+    let r: Response;
+    try {
+      r = await fetch(`${API}/conta/eu`, { headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      return { ok: false, tipo: 'rede' as const, motivo: 'Sem internet para conferir sua conta.' };
+    }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) return { ok: false, tipo: 'sessao' as const, motivo: 'Sua sessão venceu. Entre de novo.' };
+    if (r.status !== 200) return { ok: false, tipo: 'rede' as const, motivo: 'Não deu para conferir agora. Tente de novo.' };
+    const liberados: string[] = Array.isArray(d.liberados) ? d.liberados : [];
+    store.set(LS.conta, { email: d.email, token: d.tokenNovo || token, liberados });
+    pedirPersistencia();
+    if (liberados.includes(PRODUTO)) {
+      return { ok: true, tipo: 'ok' as const, email: String(d.email || '') };
     }
     return {
       ok: false,
+      tipo: 'sem-acesso' as const,
       motivo: `Esta conta ainda não tem o ${NOME} liberado. Entre com o e-mail da compra.`
     };
   }, []);
@@ -107,25 +130,24 @@ export function AuthGate({
         return;
       }
 
-      try {
-        const res = await confirmar(conta!.token);
-        if (res.ok) {
-          onAuthenticated(res.email || conta!.email);
-          setStatus('open');
-        } else if (existente) {
-          setStatus('open');
-          setShowBanner(true);
-        } else {
-          setMotivo(res.motivo || '');
-          setStatus('locked');
-        }
-      } catch {
-        if (existente) {
-          setStatus('open');
-        } else {
-          setMotivo('Sem internet para conferir sua conta.');
-          setStatus('locked');
-        }
+      const res = await confirmar(conta!.token);
+      if (res.ok) {
+        onAuthenticated(res.email || conta!.email);
+        setStatus('open');
+      } else if (res.tipo === 'rede' && Array.isArray(conta!.liberados) && conta!.liberados.includes(PRODUTO)) {
+        /* Sessão já validada antes: sem internet/erro transitório não
+           pede login de novo. O servidor reconfere na próxima abertura
+           com internet (reembolso/revogação valem lá). */
+        onAuthenticated(conta!.email);
+        setStatus('open');
+      } else if (existente) {
+        if (res.tipo === 'sessao') limparToken();
+        setStatus('open');
+        setShowBanner(true);
+      } else {
+        if (res.tipo === 'sessao') limparToken();
+        setMotivo(res.motivo || '');
+        setStatus('locked');
       }
     };
 

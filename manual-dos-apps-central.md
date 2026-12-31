@@ -2,6 +2,17 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.7 (2026-12-31): **login só na primeira vez** — depois
+> de entrar uma vez neste aparelho, a Central abre direto nas próximas,
+> inclusive sem internet ou se o servidor falhar por um momento (a sessão
+> fica guardada no aparelho, sem guardar sua senha; ela é conferida de
+> novo quando houver internet). Só pede login outra vez se a sessão
+> vencer ou for cancelada — aí o e-mail já vem preenchido. Para o atalho
+> da Tela de Início abrir sempre no lugar certo: se o atalho antigo
+> pedir login toda vez, apague **só o atalho** e adicione de novo pelo
+> Safari (Compartilhar → Adicionar à Tela de Início), abra uma vez e
+> entre; seus dados não são apagados.
+>
 > Atualização v3.3.6 (2026-12-31): chave secreta e senha mascaradas
 > com olho — nas Conexões, a chave de cada ponte nasce em bolinhas, com
 > botão **Mostrar/Ocultar** ao lado (toque só para conferir; ao sair do

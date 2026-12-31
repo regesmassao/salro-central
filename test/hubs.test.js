@@ -32,7 +32,7 @@ test('hubs: toda referencia local do index.html resolve', () => {
   const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
   for (const r of refs) {
     if (/^(https?:|data:|#|mailto:|tel:|shortcuts:)/.test(r)) continue;
-    const limpo = r.split('?')[0].split('#')[0].replace(/^\.?\//, '');
+    const limpo = r.split('?')[0].split('#')[0].replace(/^\/salro-central\//, '').replace(/^\.?\//, '');
     if (!limpo) continue;
     const fontesIdx = fs.existsSync(path.join(raiz, 'icones'))
       ? fs.readdirSync(path.join(raiz, 'icones')).filter((n) => n.endsWith('.b64'))
@@ -51,7 +51,7 @@ test('hubs: icones do manifest existem em public/ ou na fonte icones/', () => {
         .flatMap((n) => fs.readFileSync(path.join(raiz, 'icones', n), 'utf8').split('\n'))
     : [];
   for (const ic of man.icons || []) {
-    const limpo = String(ic.src).split('?')[0].replace(/^\.?\//, '');
+    const limpo = String(ic.src).split('?')[0].replace(/^\/salro-central\//, '').replace(/^\.?\//, '');
     if (/^(https?:|data:)/.test(limpo)) continue;
     const naFonte = fontes.some((l) => l.startsWith(limpo + ' '));
     assert.ok(existe(path.join('public', limpo)) || naFonte, 'icone do manifest nao existe: ' + ic.src);

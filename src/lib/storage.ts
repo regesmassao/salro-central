@@ -224,7 +224,7 @@ export function hasExistingUserData(): boolean {
   return false;
 }
 
-export function getSavedAccount(): { email: string; token: string } | null {
+export function getSavedAccount(): { email: string; token: string; liberados?: string[] } | null {
   try {
     const raw = JSON.parse(localStorage.getItem(LS.conta) || 'null');
     return raw && raw.token ? raw : null;

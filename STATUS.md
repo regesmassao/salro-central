@@ -4,6 +4,19 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.7 (2026-12-31, issue #11)** — login só na primeira vez:
+  sessão em localStorage (`sm-conta`, token revogável, nunca senha) com
+  `liberados` lembrados; falha de rede/5xx honra sessão já validada
+  (servidor reconfere online; reembolso/revogação valem lá), 401 limpa
+  só o token e mantém e-mail preenchido; `storage.persist()` best-effort.
+  Manifest/index absolutos `/salro-central/` (id/start_url/scope/ícones
+  `?v=3.3.7`, apple-touch/title) e SW novo `public/sw.js`
+  (network-first, só GET same-origin — nunca API/pontes com chave)
+  registrado em `main.tsx` no escopo absoluto. Chave secreta
+  mascarada+olho reconfirmada (v3.3.6, teste). Manual+teste
+  `test/login-persistente.test.js` na mesma versão. Dados/sync intactos
+  (nenhuma chave de dados tocada). Rollback: reverter o merge da v3.3.7
+  (SW antigo sai no próximo registro; dados locais intactos).
 - **v3.3.6 (2026-12-31)** — chave/senha mascaradas com olho: auditoria
   achou chaves das pontes e senhas já `type=password`, mas sem olho e
   senha de login com `current-password`; nenhum `console.*` em produção.
@@ -30,8 +43,8 @@
 ## Estado
 - Stack atual: React + TypeScript + Vite + Tailwind v4 (migração
   2026-12-29); deploy GitHub Pages pelo workflow `deploy-pages.yml`
-  a cada push na `main`. Sem service worker nesta stack — cache do
-  ícone/manifest é quebrado pelo `?v=` da versão.
+  a cada push na `main`. SW network-first desde a v3.3.7 (`public/sw.js`, cache por versão);
+  ícone/manifest também com cache-bust `?v=` da versão.
 - Testes: `node --test test/untangle-minimo.test.js` (regra da casa),
   `test/hubs.test.js` (hubs + ícones do manifest existem),
   `test/icone-v335.test.js` (PNGs: assinatura, tamanho, cores, versão).

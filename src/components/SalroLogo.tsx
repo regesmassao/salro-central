@@ -124,7 +124,7 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
             </button>
           </nav>
           <p className="text-[11.5px] text-[#F7F3EA]/55 tabular-nums">
-            Salro Central v3.3.6 · Dados locais preservados
+            Salro Central v3.3.7 · Dados locais preservados
           </p>
         </div>
       </div>
