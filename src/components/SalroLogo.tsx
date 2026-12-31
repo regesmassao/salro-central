@@ -73,62 +73,65 @@ interface SalroFooterProps {
 
 export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
   return (
-    <footer className="mt-10 rounded-[24px] bg-[#091835] text-[#FFFCF5] border border-[#FFFCF5]/14 px-6 py-7 sm:px-8 sm:py-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-3">
-          {/* Isotipo oficial Salro sozinho (sem "Salro" ao lado) — mesmo
-              asset salro-mark-light.png do Manual; emitido no build a
-              partir de icones/isotipo-rodape-v3315.b64 (sha256 conferido). */}
-          <img
-            src="/salro-central/salro-mark-light.png?v=3.3.15"
-            alt="Salro"
-            className="h-12 w-auto select-none object-contain"
-            draggable={false}
-          />
-          <span aria-hidden="true" className="block h-[3px] w-10 rounded-full bg-[#7C5CD6]" />
-          <p className="text-[15px] font-semibold tracking-tight text-[#FFFCF5]">
-            Valorizando cada momento.
-          </p>
-          <p className="max-w-md text-[12.5px] leading-relaxed text-[#FFFCF5]/70">
-            A Central reúne os resumos de todos os seus apps Salro em um único lugar, mantendo ¥ e R$ sempre separados. Cada registro continua salvo no seu app de origem.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-start sm:items-end gap-3">
-          <nav aria-label="Atalhos do rodapé" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[#FFFCF5]/90">
-            <button
-              type="button"
-              onClick={() => onGoTab('hoje')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
-            >
-              Hoje
-            </button>
-            <button
-              type="button"
-              onClick={() => onGoTab('vida')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
-            >
-              Vida
-            </button>
-            <button
-              type="button"
-              onClick={() => onGoTab('apps')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
-            >
-              Apps
-            </button>
-            <button
-              type="button"
-              onClick={onOpenConnections}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
-            >
-              Conexões
-            </button>
-          </nav>
-          <p className="text-[11.5px] text-[#FFFCF5]/55 tabular-nums">
-            Salro Central v3.3.15 · Dados locais preservados
-          </p>
-        </div>
+    <footer className="mt-10 rounded-[24px] bg-[#091835] text-[#FFFCF5] border border-[#FFFCF5]/14 px-6 py-8 sm:px-8 text-center">
+      <div className="flex flex-col items-center gap-3">
+        {/* Isotipo oficial Salro sozinho e centrado, padrão do Manual —
+            mesmo asset salro-mark-light.png; emitido no build a partir de
+            icones/isotipo-rodape-v3315.b64 (sha256 conferido). */}
+        <img
+          src="/salro-central/salro-mark-light.png?v=3.3.16"
+          alt="Salro"
+          className="h-14 w-auto select-none object-contain"
+          draggable={false}
+        />
+        <span aria-hidden="true" className="block h-[3px] w-10 rounded-full bg-[#7C5CD6]" />
+        <p className="text-[15px] font-semibold tracking-tight text-[#FFFCF5]">
+          Valorizando cada momento.
+        </p>
+        <p className="max-w-md text-[13px] leading-relaxed text-[#FFFCF5]/75">
+          A Central reúne os resumos de todos os seus apps Salro em um único lugar, mantendo ¥ e R$ sempre separados. Cada registro continua salvo no seu app de origem.
+        </p>
+        <nav aria-label="Atalhos do rodapé" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm font-medium text-[#FFFCF5]/90">
+          <button
+            type="button"
+            onClick={() => onGoTab('hoje')}
+            className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px] px-1"
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            onClick={() => onGoTab('vida')}
+            className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px] px-1"
+          >
+            Vida
+          </button>
+          <button
+            type="button"
+            onClick={() => onGoTab('apps')}
+            className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px] px-1"
+          >
+            Apps
+          </button>
+          <button
+            type="button"
+            onClick={onOpenConnections}
+            className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px] px-1"
+          >
+            Conexões
+          </button>
+        </nav>
+        <p className="text-sm text-[#FFFCF5]/85 tabular-nums">
+          Salro Central v3.3.16 · Dados locais preservados
+        </p>
+        <a
+          href="https://salro.com.br/faq/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-[#FFFCF5] underline underline-offset-4 hover:bg-white/10 active:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C5CD6]"
+        >
+          Ajuda · dúvidas frequentes
+        </a>
       </div>
     </footer>
   );

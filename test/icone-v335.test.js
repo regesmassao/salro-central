@@ -43,22 +43,22 @@ test('icones v3.3.5: PNG valido, tamanho e sha256 batem', () => {
   }
 });
 
-test('manifest e index apontam pros PNGs (cache-bust v3.3.15 absoluto)', () => {
+test('manifest e index apontam pros PNGs (cache-bust v3.3.16 absoluto)', () => {
   const man = JSON.parse(fs.readFileSync(path.join(raiz, 'public/manifest.webmanifest'), 'utf8'));
   assert.equal(man.background_color, '#090E1C');
   const srcs = man.icons.map((i) => i.src);
-  for (const s of ['/salro-central/icon-192.png?v=3.3.15', '/salro-central/icon-512.png?v=3.3.15', '/salro-central/icon-maskable-512.png?v=3.3.15']) {
+  for (const s of ['/salro-central/icon-192.png?v=3.3.16', '/salro-central/icon-512.png?v=3.3.16', '/salro-central/icon-maskable-512.png?v=3.3.16']) {
     assert.ok(srcs.includes(s), 'manifest sem ' + s);
   }
   const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
-  assert.ok(html.includes('apple-touch-icon" href="/salro-central/icon-180.png?v=3.3.15"'), 'apple-touch-icon 180');
-  assert.ok(html.includes('/salro-central/favicon-32.png?v=3.3.15'), 'favicon');
+  assert.ok(html.includes('apple-touch-icon" href="/salro-central/icon-180.png?v=3.3.16"'), 'apple-touch-icon 180');
+  assert.ok(html.includes('/salro-central/favicon-32.png?v=3.3.16'), 'favicon');
 });
 
-test('versao exibida e 3.3.15', () => {
+test('versao exibida e 3.3.16', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.3.15');
+  assert.equal(pkg.version, '3.3.16');
   const logo = fs.readFileSync(path.join(raiz, 'src/components/SalroLogo.tsx'), 'utf8');
-  assert.ok(logo.includes('Salro Central v3.3.15'));
+  assert.ok(logo.includes('Salro Central v3.3.16'));
   assert.ok(!logo.includes('v3.3.7'), 'versao velha no rodape');
 });

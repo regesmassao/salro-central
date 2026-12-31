@@ -95,10 +95,10 @@ test('tela: escada tocável, manual persistido, selo e fonte de cada sinal', () 
   assert.match(ler('src/App.tsx'), /venData=\{effective\.venData\}/);
 });
 
-test('versão 3.3.15, manual e STATUS na mesma entrega', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.15');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-15/);
-  assert.match(ler('manual-dos-apps-central.md'), /v3\.3\.15/);
+test('versão 3.3.16, manual e STATUS na mesma entrega', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.16');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-16/);
+  assert.match(ler('manual-dos-apps-central.md'), /v3\.3\.16/);
   assert.match(ler('manual-dos-apps-central.md'), /Medidor de Liberdade/);
-  assert.match(ler('STATUS.md'), /v3\.3\.15/);
+  assert.match(ler('STATUS.md'), /v3\.3\.16/);
 });

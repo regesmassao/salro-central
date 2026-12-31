@@ -4,6 +4,19 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.16 (2026-12-31) rodapé centrado, padrão do Manual** — Reges:
+  isotipo no MEIO em todos os rodapés. Central saiu do canto (duas
+  colunas) para centrado igual ao Manual: isotipo oficial sozinho h-14
+  no meio, filete violeta #7C5CD6 só detalhe, frase só no rodapé,
+  descrição e atalhos Hoje/Vida/Apps/Conexões centrados (mantidos),
+  versão 14px #FFFCF5/85 centrada, ajuda centrada >=44px "Ajuda ·
+  dúvidas frequentes" -> https://salro.com.br/faq/ (rota real conferida
+  ao vivo; sem página suporte/contato no site nem rota de suporte no
+  app — rótulo honesto). Versão/cache-bust/SW 3.3.16, manual + teste
+  test/rodape-centro.test.js na mesma entrega. Dados/login/chaves/
+  pontes/preço intactos. Rollback: reverter merge v3.3.16 (volta
+  v3.3.15). Falta: conferência iPhone do Reges; Figma; topo/sidebar/
+  hero/login ainda árvore desenhada (fora do escopo rodapé).
 - **v3.3.15 (2026-12-31, issue #28) isotipo oficial sozinho no rodapé** —
   Reges apontou o isotipo errado no rodapé (árvore desenhada no código
   com "Salro Central" ao lado). Correção: asset oficial
