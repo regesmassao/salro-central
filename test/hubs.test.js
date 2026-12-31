@@ -34,15 +34,26 @@ test('hubs: toda referencia local do index.html resolve', () => {
     if (/^(https?:|data:|#|mailto:|tel:|shortcuts:)/.test(r)) continue;
     const limpo = r.split('?')[0].split('#')[0].replace(/^\.?\//, '');
     if (!limpo) continue;
-    assert.ok(existe(limpo) || existe(path.join('public', limpo)), 'index aponta pra arquivo que nao existe: ' + r);
+    const fontesIdx = fs.existsSync(path.join(raiz, 'icones'))
+      ? fs.readdirSync(path.join(raiz, 'icones')).filter((n) => n.endsWith('.b64'))
+          .flatMap((n) => fs.readFileSync(path.join(raiz, 'icones', n), 'utf8').split('\n'))
+      : [];
+    assert.ok(existe(limpo) || existe(path.join('public', limpo)) || fontesIdx.some((l) => l.startsWith(limpo + ' ')), 'index aponta pra arquivo que nao existe: ' + r);
   }
 });
 
-test('hubs: icones do manifest existem em public/', () => {
+test('hubs: icones do manifest existem em public/ ou na fonte icones/', () => {
+  // PNG binario nao sobe pelo conector GitHub: a fonte fica em icones/*.b64
+  // e o plugin do vite.config.ts emite o PNG no dist a cada build (v3.3.5).
   const man = JSON.parse(fs.readFileSync(path.join(raiz, 'public/manifest.webmanifest'), 'utf8'));
+  const fontes = fs.existsSync(path.join(raiz, 'icones'))
+    ? fs.readdirSync(path.join(raiz, 'icones')).filter((n) => n.endsWith('.b64'))
+        .flatMap((n) => fs.readFileSync(path.join(raiz, 'icones', n), 'utf8').split('\n'))
+    : [];
   for (const ic of man.icons || []) {
     const limpo = String(ic.src).split('?')[0].replace(/^\.?\//, '');
     if (/^(https?:|data:)/.test(limpo)) continue;
-    assert.ok(existe(path.join('public', limpo)), 'icone do manifest nao existe: ' + ic.src);
+    const naFonte = fontes.some((l) => l.startsWith(limpo + ' '));
+    assert.ok(existe(path.join('public', limpo)) || naFonte, 'icone do manifest nao existe: ' + ic.src);
   }
 });

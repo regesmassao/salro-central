@@ -12,9 +12,11 @@
   no Manual da Central. Dados/sync intactos (nenhuma chave de
   localStorage tocada). Issue #7.
 - PNG binário não sobe pelo conector GitHub (conteúdo é texto UTF-8 e
-  corrompe os bytes — conferido por sha256). Os PNGs foram gerados no
-  CI a partir de base64 com verificação sha256, em workflow temporário
-  que se removeu no mesmo commit.
+  corrompe os bytes — conferido por sha256; workflow novo também é
+  barrado, 403 sem permissão de workflows). Fonte dos PNGs em
+  `icones/*.b64` (nome + sha256 + base64); o plugin `iconesPng` do
+  `vite.config.ts` decodifica, confere o sha256 e emite os PNGs na
+  raiz do `dist` a cada build/deploy.
 
 ## Estado
 - Stack atual: React + TypeScript + Vite + Tailwind v4 (migração

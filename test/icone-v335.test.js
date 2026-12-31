@@ -1,28 +1,45 @@
-/* Ícone v3.3.5: PNGs escuros papel claro existem, são PNG de verdade,
-   no tamanho certo, com fundo #090E1C e faísca violeta #7C5CD6.
+/* Ícone v3.3.5: a fonte base64 em icones/ decodifica para PNG válido,
+   no tamanho certo, sha256 batendo (o build emite os PNGs no dist).
    Rodar: node --test test/icone-v335.test.js */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ICONES = [
-  ['public/favicon-32.png', 32],
-  ['public/icon-180.png', 180],
-  ['public/icon-192.png', 192],
-  ['public/icon-512.png', 512],
-  ['public/icon-maskable-192.png', 192],
-  ['public/icon-maskable-512.png', 512]
-];
+const ESPERADO = {
+  'favicon-32.png': 32,
+  'icon-180.png': 180,
+  'icon-192.png': 192,
+  'icon-512.png': 512,
+  'icon-maskable-192.png': 192,
+  'icon-maskable-512.png': 512
+};
 
-test('icones v3.3.5: PNG valido no tamanho declarado', () => {
-  for (const [rel, lado] of ICONES) {
-    const b = fs.readFileSync(path.join(raiz, rel));
-    assert.deepEqual([...b.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], rel + ' nao e PNG');
-    assert.equal(b.readUInt32BE(16), lado, rel + ' largura');
-    assert.equal(b.readUInt32BE(20), lado, rel + ' altura');
+function icones() {
+  const dir = path.join(raiz, 'icones');
+  const saida = new Map();
+  for (const nome of fs.readdirSync(dir).filter((n) => n.endsWith('.b64')).sort()) {
+    const linhas = fs.readFileSync(path.join(dir, nome), 'utf8').split('\n').filter(Boolean);
+    for (let i = 0; i < linhas.length; i += 2) {
+      const [arquivo, sha] = linhas[i].split(' ');
+      saida.set(arquivo, { sha, dados: Buffer.from(linhas[i + 1], 'base64') });
+    }
+  }
+  return saida;
+}
+
+test('icones v3.3.5: PNG valido, tamanho e sha256 batem', () => {
+  const mapa = icones();
+  for (const [arquivo, lado] of Object.entries(ESPERADO)) {
+    const item = mapa.get(arquivo);
+    assert.ok(item, 'falta fonte do icone: ' + arquivo);
+    assert.equal(createHash('sha256').update(item.dados).digest('hex'), item.sha, arquivo + ' sha256');
+    assert.deepEqual([...item.dados.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], arquivo + ' nao e PNG');
+    assert.equal(item.dados.readUInt32BE(16), lado, arquivo + ' largura');
+    assert.equal(item.dados.readUInt32BE(20), lado, arquivo + ' altura');
   }
 });
 
