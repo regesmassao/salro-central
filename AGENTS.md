@@ -1,6 +1,7 @@
 # AGENTS.md — Salro Central
 
 Padrão da casa (o mesmo do salro-site):
+- Antes de mexer, ler `STATUS.md` (onde parou) e atualizar na mesma entrega.
 - Tarefa vira issue; mudança vai em PR citando a issue; deploy só depois de teste.
 - Dados do casal são sagrados: quem já tem dados neste aparelho entra direto;
   nunca apagar/migrar dado local sem backup e teste. Gate pago = conta Salro

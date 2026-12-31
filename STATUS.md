@@ -1,0 +1,33 @@
+# STATUS — Salro Central
+
+> Onde o trabalho parou. Ler antes de mexer; atualizar na mesma entrega.
+> Nunca bloqueia publicar — só evita refazer o que já foi feito.
+
+## Última entrega
+- **v3.3.5 (2026-12-31)** — ícone escuro papel claro: fundo `#090E1C`,
+  isotipo `#FFF8EC`, faísca Violeta Cósmico `#7C5CD6`. PNGs
+  `public/icon-180.png` (apple-touch), `icon-192/512.png` (any),
+  `icon-maskable-192/512.png`, `favicon-32.png`; `icon.svg` recoloreado;
+  manifest + `index.html` com cache-bust `?v=3.3.5`; versão no rodapé e
+  no Manual da Central. Dados/sync intactos (nenhuma chave de
+  localStorage tocada). Issue #7.
+- PNG binário não sobe pelo conector GitHub (conteúdo é texto UTF-8 e
+  corrompe os bytes — conferido por sha256). Os PNGs foram gerados no
+  CI a partir de base64 com verificação sha256, em workflow temporário
+  que se removeu no mesmo commit.
+
+## Estado
+- Stack atual: React + TypeScript + Vite + Tailwind v4 (migração
+  2026-12-29); deploy GitHub Pages pelo workflow `deploy-pages.yml`
+  a cada push na `main`. Sem service worker nesta stack — cache do
+  ícone/manifest é quebrado pelo `?v=` da versão.
+- Testes: `node --test test/untangle-minimo.test.js` (regra da casa),
+  `test/hubs.test.js` (hubs + ícones do manifest existem),
+  `test/icone-v335.test.js` (PNGs: assinatura, tamanho, cores, versão).
+
+## Aberto / próximo
+- Redesign Central + ícones exclusivos desenhados: exemplo primeiro,
+  publicar só com OK do Reges (regra 2026-12-21) — o ícone v3.3.5 é o
+  exemplo escuro aprovado em 2026-12-31.
+- `test/mutation-historica.test.js` ainda lê `sw.js`/`index.html` da
+  stack antiga (pré-Vite) — revisar numa entrega própria.
