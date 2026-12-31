@@ -406,7 +406,7 @@ export function App() {
         <div className="flex items-center gap-3 px-5 h-16 border-b border-border">
           <SalroIsotype className="h-8 w-8 rounded-[9px]" />
           <span className="text-[16px] font-bold tracking-[-0.02em] text-foreground whitespace-nowrap shrink-0">
-            Salro <span className="text-[#CD9264]">Central</span>
+            Salro <span className="text-[#7C5CD6]">Central</span>
           </span>
         </div>
 
@@ -420,9 +420,9 @@ export function App() {
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  'flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-[14.5px] font-semibold transition-colors cursor-pointer',
+                  'flex w-full min-h-[52px] items-center gap-3 rounded-xl px-3.5 text-[16px] font-semibold transition-colors cursor-pointer',
                   active
-                    ? 'bg-accent text-accent-foreground'
+                    ? 'bg-[rgba(124,92,214,0.12)] text-foreground ring-2 ring-[#7C5CD6]'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
@@ -437,7 +437,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setHideValues((v) => !v)}
-            className="flex w-full min-h-[44px] items-center justify-between rounded-xl px-3.5 text-[13.5px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="flex w-full min-h-[52px] items-center justify-between rounded-xl px-3.5 text-[15px] font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <span>{hideValues ? 'Mostrar valores' : 'Ocultar valores'}</span>
             {hideValues ? <EyeOff className="h-4 w-4 text-primary" /> : <Eye className="h-4 w-4 text-muted-foreground" />}
@@ -445,7 +445,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setDark((d) => !d)}
-            className="flex w-full min-h-[44px] items-center justify-between rounded-xl px-3.5 text-[13.5px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="flex w-full min-h-[52px] items-center justify-between rounded-xl px-3.5 text-[15px] font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <span>{dark ? 'Modo claro' : 'Modo escuro'}</span>
             {dark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
@@ -454,11 +454,11 @@ export function App() {
       </aside>
 
       {/* Mobile Compact Translucent Top Bar (52px — well within 15% sticky cap) */}
-      <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between gap-3 border-b border-border bg-card/85 px-4 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-border bg-card/85 px-4 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <SalroIsotype className="h-7 w-7 rounded-[8px]" />
           <h1 className="text-[16px] font-bold tracking-[-0.02em] text-foreground truncate whitespace-nowrap">
-            Salro <span className="text-[#CD9264]">Central</span>
+            Salro <span className="text-[#7C5CD6]">Central</span>
           </h1>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -467,7 +467,7 @@ export function App() {
               type="button"
               onClick={() => void syncNow(true)}
               aria-label="Sincronizar"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
             >
               <RefreshCw className={cn('h-[18px] w-[18px]', syncing && 'animate-spin')} />
             </button>
@@ -477,21 +477,21 @@ export function App() {
             onClick={() => setHideValues((v) => !v)}
             aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
             className={cn(
-              'inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors cursor-pointer',
+              'inline-flex min-h-[48px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors cursor-pointer',
               hideValues
                 ? 'bg-accent text-accent-foreground'
                 : 'text-foreground hover:bg-muted'
             )}
           >
             {hideValues ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-            <span className="whitespace-nowrap">{hideValues ? 'Oculto' : 'Valores'}</span>
+            <span className="whitespace-nowrap">{hideValues ? 'Mostrar' : 'Ocultar'}</span>
           </button>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="lg:pl-[248px]">
-        <div className="mx-auto max-w-6xl px-4 py-4 pb-[calc(88px+env(safe-area-inset-bottom))] lg:px-8 lg:py-8 lg:pb-12">
+        <div className="mx-auto max-w-6xl px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))] lg:px-8 lg:py-8 lg:pb-12">
           {tab === 'hoje' && (
             <HojeTab
               todayLabel={todayLabel}
@@ -576,7 +576,7 @@ export function App() {
         aria-label="Abas"
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card/90 backdrop-blur-xl pb-safe lg:hidden"
       >
-        <div className="grid grid-cols-4 h-[60px]">
+        <div className="grid grid-cols-4 h-[68px]">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -586,12 +586,12 @@ export function App() {
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors cursor-pointer',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex flex-col items-center justify-center gap-1 min-h-[52px] transition-colors cursor-pointer',
+                  active ? 'bg-[rgba(124,92,214,0.12)] text-foreground shadow-[inset_0_3px_0_#7C5CD6]' : 'text-muted-foreground'
                 )}
               >
-                <Icon className={cn('h-[21px] w-[21px]', active && 'stroke-[2.4]')} />
-                <span className="text-[10.5px] font-semibold tracking-tight">{item.label}</span>
+                <Icon className={cn('h-6 w-6', active && 'stroke-[2.4] text-[#7C5CD6]')} />
+                <span className="text-[12.5px] font-semibold tracking-tight">{item.label}</span>
               </button>
             );
           })}

@@ -4,7 +4,7 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
-- **v3.3.9 (2026-12-31, issue #17)** — chave brapi em Conexões e pontes:
+- **v3.3.10 (2026-12-31, issue #17)** — chave brapi em Conexões e pontes:
   cartão "Cotações automáticas (brapi.dev)" com `SecretInput` mascarado
   + olho Mostrar/Ocultar e botão "Copiar chave" com aviso; salva só
   neste aparelho (`central-brapi-token`, fora de backup) e também na
@@ -13,9 +13,40 @@
   valor (selo "✓ deste aparelho"). Ao sincronizar, busca cotações de
   ações/FIIs/ETFs da carteira lida do Meu IR e atualiza só as quotes do
   cache; Tesouro segue manual; falha mantém cotações anteriores.
-  Versão/cache-bust/SW 3.3.9; manual + teste `test/brapi.test.js` na
+  Versão/cache-bust/SW 3.3.10; manual + teste `test/brapi.test.js` na
   mesma versão. Dados/sync/login/chaves das pontes intactos.
-  Rollback: reverter o merge da v3.3.9.
+  Rollback: reverter o merge da v3.3.10.
+- **v3.3.9 (2026-12-31, OJO Salário V6.7.12)** — etapa 1:
+  STATUS/manual lidos via conector GitHub em pasta nova
+  (`central-ojo-fresh-20261231`, head `ea4ecc8` v3.3.7; durante o trabalho a v3.3.8 Importar deste aparelho (#13, merge `ed886b9`) entrou na main — OJO rebaseado sobre ela como v3.3.9, Importar preservado); cópia local
+  antiga NÃO usada. Plano: hero benefício gigante "a vida está
+  progredindo", papel `#FFF8EC`, marinho + violeta `#7C5CD6` (nunca
+  pinta valor), fonte/toque maiores, Hoje curto com atalhos/dobras,
+  zero função removida (4 abas, Painel da Vida, Remessas, Conexões
+  pontes mascaradas/Copiar acesso, olho, ciclo editável, login
+  memorizado, manifest absoluto `/salro-central/`).
+  Etapa 2: OJO aplicado — hero "A vida está progredindo" sobra ¥
+  clamp 44–56px/850 (verde `#4ADE80` só total positivo, vermelho
+  `#F87171` negativo), faixa violeta `#7C5CD6` 4px (nunca pinta
+  valor), papel `#FFF8EC`/cartão `#FFFDF8`, fonte base 17px, botão
+  58px, campo 52px/16px, abas 68px com indicador violeta, olho
+  Ocultar/Mostrar 48px, Hoje curto com atalhos 104px (Painel da
+  Vida/Remessas/Apps/Conexões) + 2 dobras toque-abre 60px (apps em
+  detalhe; Remessas e checklist). Versão 3.3.9 em package/manifest
+  absoluto/index/SW/rodapé/manual; teste novo `test/ojo-v339.test.js`
+  e testes de versão atualizados (icone-v335 estava defasado em
+  3.3.6 relativo, corrigido p/ absoluto 3.3.9). Dados/sync/login/
+  chaves intactos (nenhuma chave tocada).
+  Etapa 3: testes em sandbox isolado sem rede — ojo-v339 (7),
+  login-persistente, chave-secreta, importar-aparelho, hubs,
+  icone-v335 e untangle-minimo verdes (28/28 nos arquivos rodados);
+  `ciclo-1615`/`mutation-historica` são da stack antiga pré-Vite
+  (falha pré-existente na v3.3.7, entrega própria). Build/typecheck
+  local não rodou no sandbox (bun/tsc nativos crasham na caixa);
+  build real é o do GitHub Pages, conferido ao vivo após o push.
+  Foto antes/depois fictícia + FIGMA-NOTA em
+  `central-antes-depois-2026-12-31/` (goal files). Rollback:
+  reverter o commit da v3.3.9 na main (dados locais intactos).
 - **v3.3.8 (2026-12-31, issue #13)** — Importar deste aparelho: ao abrir
   Conexões, a Central lê link+chave já salvos por outro app Salro na mesma
   origem (`msj-driveUrl/Key`, `rec-driveUrl/Key`, `ven-driveUrl/Key`,

@@ -32,7 +32,7 @@ test('sincronizar usa brapi nas cotações e mantém anteriores em erro', () => 
   assert.match(s, /a\.type !== 'tesouro'/);
 });
 
-test('versão 3.3.9', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.9');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-9/);
+test('versão 3.3.10', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.10');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-10/);
 });

@@ -160,7 +160,7 @@ export function importarDoAparelho(
 }
 
 
-/* Chave brapi (v3.3.9, #17): cotações automáticas da carteira lida do
+/* Chave brapi (v3.3.10, #17): cotações automáticas da carteira lida do
    Meu IR. Fica só neste aparelho, fora de backup/exportação; nasce
    mascarada na tela, nunca é exibida em confirmação nem logada.
    Importa do Meu IR neste aparelho (mdi-brapi-token, mesma origem) sem
