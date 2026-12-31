@@ -4,6 +4,16 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.8 (2026-12-31, issue #13)** — Importar deste aparelho: ao abrir
+  Conexões, a Central lê link+chave já salvos por outro app Salro na mesma
+  origem (`msj-driveUrl/Key`, `rec-driveUrl/Key`, `ven-driveUrl/Key`,
+  `mdi-nuvem` do Meu IR) e preenche só campo vazio, salvando nas chaves
+  da Central, sem exibir/logar valor; confirmação só com selo
+  "✓ deste aparelho" + botão "Importar deste aparelho" para repetir.
+  "Copiar acesso" (v3.3.6) conferido e estendido à Ponte da Central.
+  Versão/cache-bust/SW 3.3.8; manual + teste
+  `test/importar-aparelho.test.js` na mesma versão. Dados/sync/login/
+  manifest absoluto intactos. Testes relevantes 18/18 + lint + build; ciclo-1615/icone-v335 legados ja falhavam antes. Rollback: reverter o merge da v3.3.8.
 - **v3.3.7 (2026-12-31, issue #11)** — login só na primeira vez:
   sessão em localStorage (`sm-conta`, token revogável, nunca senha) com
   `liberados` lembrados; falha de rede/5xx honra sessão já validada

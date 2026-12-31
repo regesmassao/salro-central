@@ -2,6 +2,16 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.8 (2026-12-31): **Importar deste aparelho** — se a
+> chave já está salva em outro app Salro neste mesmo aparelho (Vendas,
+> Salário, Recibos ou Meu IR), a Central importa sozinha ao abrir
+> **Conexões e pontes**, sem mostrar a chave; a ponte ganha o selo
+> **✓ deste aparelho**. Também há o botão **Importar deste aparelho**
+> para tentar de novo. Ela nunca troca uma chave que você já preencheu
+> na Central. Depois é só tocar em **Sincronizar**. O botão **Copiar
+> acesso** existe em todas as pontes (inclui a chave secreta: trate
+> como senha, cole só onde confiar).
+>
 > Atualização v3.3.7 (2026-12-31): **login só na primeira vez** — depois
 > de entrar uma vez neste aparelho, a Central abre direto nas próximas,
 > inclusive sem internet ou se o servidor falhar por um momento (a sessão
