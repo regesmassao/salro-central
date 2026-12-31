@@ -4,6 +4,20 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.11 (2026-12-31, issue #20)** — quadradinhos copiar/colar por
+  campo: Reges reclamou do botão "Copiar acesso" por ponte. Conexões e
+  pontes: dois quadradinhos pequenos (38px, copiar = dois quadrados,
+  colar = prancheta) ao lado de CADA campo — link+chave das 6 pontes e
+  chave brapi (v3.3.10 já mergeada, incluída). Copia/cola só aquele
+  campo (clipboard write/read + fallback manual toque-e-segure),
+  aria-label/title por campo, aviso tratar como senha ao copiar
+  chave/brapi, mascarado+olho e Importar deste aparelho mantidos,
+  valor nunca exibido/logado. Botões "Copiar acesso"/"Copiar chave"
+  removidos. Regra da casa: campo que pode precisar copiar/colar nasce
+  com quadradinhos, sem botão/cartão grande escrito. Versão/cache-bust/
+  SW 3.3.11; manual + teste `test/copiar-colar-quadradinhos.test.js` na
+  mesma versão. Dados/sync/login intactos (colar só preenche o campo;
+  Salvar continua manual). Rollback: reverter o merge da v3.3.11.
 - **v3.3.10 (2026-12-31, issue #17)** — chave brapi em Conexões e pontes:
   cartão "Cotações automáticas (brapi.dev)" com `SecretInput` mascarado
   + olho Mostrar/Ocultar e botão "Copiar chave" com aviso; salva só

@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {
   Check,
-  Copy,
   ExternalLink,
   Plus,
   RefreshCw,
@@ -9,13 +8,12 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/controls';
-import { Input, Label, SecretInput, Select, Textarea } from '@/components/ui/input';
+import { Input, Label, QuadradinhosCopiarColar, SecretInput, Select, Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import {
   type AnualItem,
   type ChecklistItem,
   type ComprovanteItem,
-  type LinkAppKey,
   type ManualRemessa,
   type MergedRemessa,
   MESES_FULL,
@@ -28,7 +26,6 @@ import {
   fmtJPY,
   fmtPctPlain,
   isoDayOf,
-  linkPrompt,
   matchComprovante,
   moneyTone,
   parseComprovanteText
@@ -354,13 +351,13 @@ export function AppSheets(props: SheetsProps) {
         onSave={props.onSaveCycle}
       />
 
-      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.10">
+      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.11">
         <div className="space-y-4 text-[14px] leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">Moedas separadas:</strong> iene (¥) e real (R$) nunca são somados nem convertidos automaticamente.</p>
           <p><strong className="text-foreground">Estimativas rotuladas:</strong> despesas anuais previstas, sobra livre e saldo estimado do banco (Yucho) sempre trazem a marca ESTIMATIVA.</p>
           <p><strong className="text-foreground">Olho “Ocultar valores”:</strong> borra apenas números, valores monetários e gráficos — nunca campos de e-mail ou senha.</p>
           <p><strong className="text-foreground">Dados locais preservados:</strong> todos os seus registros usam as mesmas chaves locais da Central no navegador.</p>
-          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; o botão “Copiar acesso” copia link + chave juntos — cole só onde confiar. Em Conexões e pontes, a Central importa sozinha a chave já salva em outro app Salro neste aparelho (botão “Importar deste aparelho”), sem mostrar o valor: a confirmação é o selo ✓ na ponte.</p>
+          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; os quadradinhos ao lado de cada campo copiam e colam só aquele campo (o primeiro copia, o segundo cola) — a chave é como senha, cole só onde confiar. Em Conexões e pontes, a Central importa sozinha a chave já salva em outro app Salro neste aparelho (botão “Importar deste aparelho”), sem mostrar o valor: a confirmação é o selo ✓ na ponte.</p>
         </div>
       </Sheet>
     </>
@@ -757,7 +754,7 @@ function ConexoesSheet({
     wise: { url: '', key: '' },
     cen: { url: '', key: '' }
   }));
-  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [avisoCampo, setAvisoCampo] = React.useState('');
   const [importados, setImportados] = React.useState<ConnId[]>([]);
   const [importMsg, setImportMsg] = React.useState('');
   const [brapiKey, setBrapiKey] = React.useState('');
@@ -802,35 +799,6 @@ function ConexoesSheet({
     aplicarImportacao(base, false);
   }, [open, aplicarImportacao]);
 
-  const handleCopyLink = async (id: ConnId) => {
-    const prompt = id === 'cen'
-      ? (values.cen.url.trim() && values.cen.key.trim()
-          ? ['Acesso da Ponte da Central (Salro) — inclui a chave secreta, trate como senha:',
-             `- Link da ponte: ${values.cen.url.trim()}`, `- Chave secreta: ${values.cen.key.trim()}`,
-             'Cole só onde confiar.'].join('\n')
-          : '')
-      : linkPrompt(id as LinkAppKey, values[id].url.trim(), values[id].key.trim());
-    if (!prompt) return;
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      /* área de transferência indisponível no contexto */
-    }
-  };
-
-  const handleCopyBrapi = async () => {
-    if (!brapiKey.trim()) return;
-    try {
-      await navigator.clipboard.writeText(brapiKey.trim());
-      setCopiedId('brapi');
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      /* área de transferência indisponível no contexto */
-    }
-  };
-
   return (
     <Sheet
       open={open}
@@ -860,6 +828,13 @@ function ConexoesSheet({
           </Button>
           {importMsg && <p className="text-[12.5px] font-semibold text-foreground">{importMsg}</p>}
         </div>
+        <p className="text-[12.5px] text-muted-foreground">
+          Os quadradinhos ao lado de cada campo copiam e colam só aquele campo:
+          o primeiro copia, o segundo cola. Chave é como senha: cole só onde confiar.
+        </p>
+        {avisoCampo && (
+          <p aria-live="polite" className="rounded-xl bg-muted px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground">{avisoCampo}</p>
+        )}
         {(['sal', 'rec', 'ir', 'ven', 'wise', 'cen'] as ConnId[]).map((id) => (
           <div key={id} className="rounded-2xl border border-border p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
@@ -870,34 +845,35 @@ function ConexoesSheet({
                 </p>
                 <p className="text-[12px] text-muted-foreground">{CONN_KEYS[id].desc}</p>
               </div>
-              {values[id].url && values[id].key && (
-                <button
-                  type="button"
-                  onClick={() => handleCopyLink(id)}
-                  aria-label={`Copiar acesso ${CONN_KEYS[id].label} (inclui a chave secreta: cole só onde confiar)`}
-                  title="Inclui a chave secreta: cole só onde confiar"
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11.5px] font-semibold text-secondary-foreground cursor-pointer"
-                >
-                  {copiedId === id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedId === id ? 'Copiado' : 'Copiar acesso'}
-                </button>
-              )}
             </div>
-            <Input
-              type="url"
-              placeholder="https://script.google.com/macros/s/..."
-              value={values[id].url}
-              onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], url: e.target.value } }))}
-              aria-label={`URL ${CONN_KEYS[id].label}`}
-            />
-            <SecretInput
-              id={`conn-chave-${id}`}
-              label={`chave secreta ${CONN_KEYS[id].label}`}
-              placeholder="Chave secreta da ponte"
-              value={values[id].key}
-              onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], key: e.target.value } }))}
-              aria-label={`Chave ${CONN_KEYS[id].label}`}
-            />
+            <div className="flex gap-2">
+              <Input
+                type="url"
+                className="flex-1 min-w-0"
+                placeholder="https://script.google.com/macros/s/..."
+                value={values[id].url}
+                onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], url: e.target.value } }))}
+                aria-label={`URL ${CONN_KEYS[id].label}`}
+              />
+              <QuadradinhosCopiarColar rotulo={`link ${CONN_KEYS[id].label}`} valor={values[id].url}
+                aoColar={(t) => setValues((v) => ({ ...v, [id]: { ...v[id], url: t } }))}
+                aoAvisar={setAvisoCampo} />
+            </div>
+            <div className="flex gap-2">
+              <div className="flex-1 min-w-0">
+                <SecretInput
+                  id={`conn-chave-${id}`}
+                  label={`chave secreta ${CONN_KEYS[id].label}`}
+                  placeholder="Chave secreta da ponte"
+                  value={values[id].key}
+                  onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], key: e.target.value } }))}
+                  aria-label={`Chave ${CONN_KEYS[id].label}`}
+                />
+              </div>
+              <QuadradinhosCopiarColar rotulo={`chave secreta ${CONN_KEYS[id].label}`} valor={values[id].key} secreto
+                aoColar={(t) => setValues((v) => ({ ...v, [id]: { ...v[id], key: t } }))}
+                aoAvisar={setAvisoCampo} />
+            </div>
           </div>
         ))}
         <div className="rounded-2xl border border-border p-3.5 space-y-2.5">
@@ -911,27 +887,22 @@ function ConexoesSheet({
                 Atualiza ações, FIIs e ETFs da carteira lida do Meu IR ao sincronizar. Tesouro continua manual.
               </p>
             </div>
-            {brapiKey.trim() && (
-              <button
-                type="button"
-                onClick={handleCopyBrapi}
-                aria-label="Copiar chave brapi (cole só onde confiar, por exemplo no app Senhas)"
-                title="Inclui a chave secreta: cole só onde confiar"
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11.5px] font-semibold text-secondary-foreground cursor-pointer"
-              >
-                {copiedId === 'brapi' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedId === 'brapi' ? 'Copiada' : 'Copiar chave'}
-              </button>
-            )}
           </div>
-          <SecretInput
-            id="conn-chave-brapi"
-            label="chave brapi"
-            placeholder="Cole sua chave da brapi.dev"
-            value={brapiKey}
-            onChange={(e) => setBrapiKey(e.target.value)}
-            aria-label="Chave brapi"
-          />
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">
+              <SecretInput
+                id="conn-chave-brapi"
+                label="chave brapi"
+                placeholder="Cole sua chave da brapi.dev"
+                value={brapiKey}
+                onChange={(e) => setBrapiKey(e.target.value)}
+                aria-label="Chave brapi"
+              />
+            </div>
+            <QuadradinhosCopiarColar rotulo="chave brapi" valor={brapiKey} secreto
+              aoColar={setBrapiKey} aoAvisar={setAvisoCampo}
+              mensagemColado="Chave brapi colada (mascarada). Toque em Salvar." />
+          </div>
           <p className="text-[12px] text-muted-foreground">
             Sem chave ainda? Crie uma conta grátis em brapi.dev, gere a chave e cole aqui.
             Ela fica só neste aparelho, fora de backup, e é a mesma do Meu IR: se já salvou lá

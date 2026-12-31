@@ -1,5 +1,15 @@
 # Manual dos apps Salro — capítulo: Central
 
+> Atualização v3.3.11 (2026-12-31): **quadradinhos copiar/colar** — em
+> **☰ Mais → ⚙️ Conexões e pontes** não há mais botão “Copiar acesso”.
+> Ao lado de **cada campo** (link e chave de cada ponte, e a chave
+> brapi) ficam dois quadradinhos pequenos: o **primeiro copia só
+> aquele campo**, o **segundo cola só nele**. Depois toque **Salvar**.
+> A chave continua em bolinhas com olho **Mostrar/Ocultar** e é como
+> senha: cole só onde confiar. Se o aparelho não deixar colar pelo
+> quadradinho, toque e segure no campo e escolha **Colar**.
+> **Importar deste aparelho** continua igual.
+
 > Atualização v3.3.10 (2026-12-31): **cotações automáticas (brapi.dev)**
 > — em **☰ Mais → ⚙️ Conexões e pontes**, no fim da lista, fica o cartão
 > **Cotações automáticas (brapi.dev)**. Cole sua chave da brapi.dev ali:
