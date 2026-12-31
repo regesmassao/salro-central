@@ -4,7 +4,7 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
-- **v3.3.13 (2026-12-31)** — Medidor de Liberdade corrigido: dizia
+- **v3.3.14 (2026-12-31) papel #FFFCF5; anterior v3.3.13** — Medidor de Liberdade corrigido: dizia
   "Nível ainda não definido" e não dava para selecionar. Causa:
   `nivelMedidor` só lia `irData.placarLiberdade`, campo que nenhum app
   gravava (só existia no demo), e a escada na VidaTab era texto parado.
@@ -153,3 +153,6 @@
   exemplo escuro aprovado em 2026-12-31.
 - `test/mutation-historica.test.js` ainda lê `sw.js`/`index.html` da
   stack antiga (pré-Vite) — revisar numa entrega própria.
+
+## v3.3.14 papel quase branco quente (2026-12-31)
+- Fundo #FFFCF5, cartão branco, marinho, violeta acento, pouco dourado; bege/creme removidos, sem grade de fundo (mapa pontilhado = identidade, mantido). Só cor/versão; dado/login/chave intactos. Manual atualizado.

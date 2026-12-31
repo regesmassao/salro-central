@@ -141,16 +141,16 @@ export function HojeTab(props: HojeTabProps) {
       {/* Signature Salro Navy Hero Dashboard: two separated currency pillars (¥ | R$) */}
       <section
         aria-label="Visão geral dos dois lados"
-        className="relative overflow-hidden rounded-[24px] bg-[#091835] text-[#F7F3EA] border border-[#FBE5BF]/16 border-t-4 border-t-[#7C5CD6] px-[22px] pt-7 pb-6 sm:p-8"
+        className="relative overflow-hidden rounded-[24px] bg-[#091835] text-[#FFFCF5] border border-[#FFFCF5]/16 border-t-4 border-t-[#7C5CD6] px-[22px] pt-7 pb-6 sm:p-8"
       >
-        <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#FBE5BF]/14">
+        <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#FFFCF5]/14">
           <div className="flex items-center gap-3 min-w-0">
             <SalroIsotype variant="bare" className="h-9 w-9" />
             <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-[#FBE5BF]">
+              <p className="text-[15px] font-semibold text-[#FFFCF5]">
                 A vida está progredindo
               </p>
-              <p className="text-[13.5px] text-[#F7F3EA]/70">
+              <p className="text-[13.5px] text-[#FFFCF5]/70">
                 {demo ? 'Modo demonstração · ' : ''}
                 {connectedAppsCount > 0
                   ? `${connectedAppsCount} de 4 apps com leitura · ¥ e R$ sempre separados`
@@ -161,17 +161,17 @@ export function HojeTab(props: HojeTabProps) {
           <button
             type="button"
             onClick={() => onGoTab('vida')}
-            className="hidden sm:inline-flex min-h-[52px] items-center gap-1.5 rounded-xl px-4 text-[15px] font-semibold text-[#FBE5BF] hover:bg-white/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden sm:inline-flex min-h-[52px] items-center gap-1.5 rounded-xl px-4 text-[15px] font-semibold text-[#FFFCF5] hover:bg-white/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <span>Painel da Vida</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 sm:divide-x sm:divide-[#FBE5BF]/14">
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 sm:divide-x sm:divide-[#FFFCF5]/14">
           {/* Japão ¥ Pillar */}
           <div className="space-y-2">
-            <p className="text-[15px] font-medium text-[#FBE5BF]">
+            <p className="text-[15px] font-medium text-[#FFFCF5]">
               Japão · Iene (¥) · sobra do período
               {sobraPct != null && (
                 <>
@@ -182,26 +182,26 @@ export function HojeTab(props: HojeTabProps) {
             </p>
             <p className={cn(
               'text-[clamp(44px,11vw,56px)] leading-none font-[850] tracking-[-0.03em] tabular-nums salro-sensitive',
-              sobra != null && sobra < 0 ? 'text-[#F87171]' : sobra != null && sobra > 0 ? 'text-[#4ADE80]' : 'text-[#F7F3EA]'
+              sobra != null && sobra < 0 ? 'text-[#F87171]' : sobra != null && sobra > 0 ? 'text-[#4ADE80]' : 'text-[#FFFCF5]'
             )}>
               {fmtJPY(sobra)}
             </p>
-            <p className="text-[14px] text-[#F7F3EA]/80 tabular-nums">
+            <p className="text-[14px] text-[#FFFCF5]/80 tabular-nums">
               {sobra != null ? 'Sobra do período' : 'Sem leitura de Salário e Recibos'}
               {anuaisCount > 0 && sobraLivre != null && (
                 <>
                   <span aria-hidden="true"> · </span>
                   <span className="salro-sensitive">Livre {fmtJPY(sobraLivre)}</span>
                   <span aria-hidden="true"> · </span>
-                  <span className="text-[#FBE5BF]">ESTIMATIVA</span>
+                  <span className="text-[#FFFCF5]">ESTIMATIVA</span>
                 </>
               )}
             </p>
           </div>
 
           {/* Brasil R$ Pillar */}
-          <div className="space-y-2 sm:pl-8 pt-5 sm:pt-0 border-t sm:border-t-0 border-[#FBE5BF]/14">
-            <p className="text-[15px] font-medium text-[#FBE5BF]">
+          <div className="space-y-2 sm:pl-8 pt-5 sm:pt-0 border-t sm:border-t-0 border-[#FFFCF5]/14">
+            <p className="text-[15px] font-medium text-[#FFFCF5]">
               Brasil · Real (R$) · patrimônio
               {meta && (
                 <>
@@ -210,7 +210,7 @@ export function HojeTab(props: HojeTabProps) {
                 </>
               )}
             </p>
-            <p className="text-[clamp(32px,8vw,40px)] leading-none font-[800] tracking-[-0.03em] tabular-nums text-[#F7F3EA] salro-sensitive">
+            <p className="text-[clamp(32px,8vw,40px)] leading-none font-[800] tracking-[-0.03em] tabular-nums text-[#FFFCF5] salro-sensitive">
               {irSummary ? fmtBRL(irSummary.totalCost) : '—'}
             </p>
             {meta ? (
@@ -221,12 +221,12 @@ export function HojeTab(props: HojeTabProps) {
                     style={{ transform: `scaleX(${Math.max(0, Math.min(100, meta.pct)) / 100})` }}
                   />
                 </div>
-                <p className="text-[13.5px] text-[#F7F3EA]/80 tabular-nums salro-sensitive">
+                <p className="text-[13.5px] text-[#FFFCF5]/80 tabular-nums salro-sensitive">
                   Meta Liberdade: {fmtBRL(meta.invested)} de {fmtBRL(meta.goal)}
                 </p>
               </div>
             ) : (
-              <p className="text-[14px] text-[#F7F3EA]/80">
+              <p className="text-[14px] text-[#FFFCF5]/80">
                 Patrimônio a custo no Meu IR
               </p>
             )}
@@ -236,7 +236,7 @@ export function HojeTab(props: HojeTabProps) {
         <button
           type="button"
           onClick={() => onGoTab('vida')}
-          className="mt-5 sm:hidden inline-flex w-full min-h-[52px] items-center justify-center gap-1.5 rounded-xl bg-white/10 text-[15px] font-semibold text-[#FBE5BF] hover:bg-white/15 transition-colors cursor-pointer"
+          className="mt-5 sm:hidden inline-flex w-full min-h-[52px] items-center justify-center gap-1.5 rounded-xl bg-white/10 text-[15px] font-semibold text-[#FFFCF5] hover:bg-white/15 transition-colors cursor-pointer"
         >
           <span>Abrir Painel da Vida</span>
           <ArrowRight className="h-4 w-4" />

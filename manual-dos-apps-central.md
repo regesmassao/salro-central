@@ -302,3 +302,7 @@ valores** para tudo voltar.
 - **Atenção:** backup e planilha Excel exportados levam os valores
   de verdade, mesmo com o olho fechado. Guarde esses arquivos com
   o mesmo cuidado de sempre.
+
+
+## Central v3.3.14 — papel quase branco quente
+Fundo `#FFFCF5` (não bege), cartões brancos, marinho, violeta detalhe. Uso, login e chaves iguais; dados não tocados.
