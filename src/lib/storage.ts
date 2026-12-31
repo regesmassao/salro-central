@@ -114,6 +114,50 @@ export const store = {
   }
 };
 
+/* Importar deste aparelho (v3.3.8, #13): os apps Salro moram na mesma
+   origem (regesmassao.github.io), entao o localStorage e compartilhado
+   entre os caminhos. A Central le link+chave ja salvos pelo outro app
+   neste aparelho e preenche so o que estiver vazio — nunca sobrescreve,
+   nunca exibe nem loga o valor; a tela confirma so com selo. */
+export const FONTES_APARELHO: Partial<Record<ConnId, { url: string; key: string }>> = {
+  sal: { url: 'msj-driveUrl', key: 'msj-driveKey' },
+  rec: { url: 'rec-driveUrl', key: 'rec-driveKey' },
+  ven: { url: 'ven-driveUrl', key: 'ven-driveKey' }
+};
+
+export function lerFonteAparelho(id: ConnId): { url: string; key: string } {
+  if (id === 'ir') {
+    try {
+      const cfg = JSON.parse(store.getRaw('mdi-nuvem', '{}')) as { url?: string; key?: string };
+      return { url: (cfg.url || '').trim(), key: (cfg.key || '').trim() };
+    } catch {
+      /* config do Meu IR ilegivel neste aparelho: nada a importar */
+      return { url: '', key: '' };
+    }
+  }
+  const fonte = FONTES_APARELHO[id];
+  if (!fonte) return { url: '', key: '' };
+  return { url: store.getRaw(fonte.url).trim(), key: store.getRaw(fonte.key).trim() };
+}
+
+export function importarDoAparelho(
+  atuais: Record<ConnId, { url: string; key: string }>
+): { valores: Record<ConnId, { url: string; key: string }>; importados: ConnId[] } {
+  const valores = { ...atuais };
+  const importados: ConnId[] = [];
+  (Object.keys(atuais) as ConnId[]).forEach((id) => {
+    const fonte = lerFonteAparelho(id);
+    if (!fonte.url || !fonte.key) return;
+    const url = atuais[id].url.trim() || fonte.url;
+    const key = atuais[id].key.trim() || fonte.key;
+    if (url !== atuais[id].url || key !== atuais[id].key) {
+      valores[id] = { url, key };
+      importados.push(id);
+    }
+  });
+  return { valores, importados };
+}
+
 export function runCycleMigration1615(): void {
   try {
     if (!store.getRaw('central-cycleFix1615', '')) {

@@ -33,7 +33,7 @@ import {
   moneyTone,
   parseComprovanteText
 } from '@/lib/salroCalc';
-import { APP_URLS, CONN_KEYS, type ConnId, store } from '@/lib/storage';
+import { APP_URLS, CONN_KEYS, type ConnId, importarDoAparelho, store } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import type { SheetId } from './HojeTab';
 
@@ -354,13 +354,13 @@ export function AppSheets(props: SheetsProps) {
         onSave={props.onSaveCycle}
       />
 
-      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.7">
+      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.8">
         <div className="space-y-4 text-[14px] leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">Moedas separadas:</strong> iene (¥) e real (R$) nunca são somados nem convertidos automaticamente.</p>
           <p><strong className="text-foreground">Estimativas rotuladas:</strong> despesas anuais previstas, sobra livre e saldo estimado do banco (Yucho) sempre trazem a marca ESTIMATIVA.</p>
           <p><strong className="text-foreground">Olho “Ocultar valores”:</strong> borra apenas números, valores monetários e gráficos — nunca campos de e-mail ou senha.</p>
           <p><strong className="text-foreground">Dados locais preservados:</strong> todos os seus registros usam as mesmas chaves locais da Central no navegador.</p>
-          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; o botão “Copiar acesso” copia link + chave juntos — cole só onde confiar.</p>
+          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; o botão “Copiar acesso” copia link + chave juntos — cole só onde confiar. Em Conexões e pontes, a Central importa sozinha a chave já salva em outro app Salro neste aparelho (botão “Importar deste aparelho”), sem mostrar o valor: a confirmação é o selo ✓ na ponte.</p>
         </div>
       </Sheet>
     </>
@@ -758,21 +758,52 @@ function ConexoesSheet({
     cen: { url: '', key: '' }
   }));
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [importados, setImportados] = React.useState<ConnId[]>([]);
+  const [importMsg, setImportMsg] = React.useState('');
+
+  const aplicarImportacao = React.useCallback((base: Record<ConnId, { url: string; key: string }>, avisar: boolean) => {
+    const { valores, importados: novos } = importarDoAparelho(base);
+    if (novos.length) {
+      novos.forEach((id) => {
+        store.setRaw(CONN_KEYS[id].url, valores[id].url);
+        store.setRaw(CONN_KEYS[id].key, valores[id].key);
+      });
+      setValues(valores);
+      setImportados((prev) => Array.from(new Set([...prev, ...novos])));
+    }
+    if (avisar) {
+      setImportMsg(novos.length
+        ? `Importado deste aparelho: ${novos.map((id) => `${CONN_KEYS[id].label} ✓`).join(' · ')}`
+        : 'Nada novo neste aparelho: abra o outro app Salro aqui, salve a chave lá e tente de novo.');
+    }
+    return valores;
+  }, []);
 
   React.useEffect(() => {
     if (!open) return;
-    setValues({
+    const base = {
       sal: { url: store.getRaw(CONN_KEYS.sal.url), key: store.getRaw(CONN_KEYS.sal.key) },
       rec: { url: store.getRaw(CONN_KEYS.rec.url), key: store.getRaw(CONN_KEYS.rec.key) },
       ir: { url: store.getRaw(CONN_KEYS.ir.url), key: store.getRaw(CONN_KEYS.ir.key) },
       ven: { url: store.getRaw(CONN_KEYS.ven.url), key: store.getRaw(CONN_KEYS.ven.key) },
       wise: { url: store.getRaw(CONN_KEYS.wise.url), key: store.getRaw(CONN_KEYS.wise.key) },
       cen: { url: store.getRaw(CONN_KEYS.cen.url), key: store.getRaw(CONN_KEYS.cen.key) }
-    });
-  }, [open]);
+    };
+    setValues(base);
+    setImportMsg('');
+    /* Automatico: chave Salro ja salva neste aparelho entra sozinha,
+       sem mostrar o valor; a confirmacao e so o selo na ponte. */
+    aplicarImportacao(base, false);
+  }, [open, aplicarImportacao]);
 
-  const handleCopyLink = async (id: LinkAppKey) => {
-    const prompt = linkPrompt(id, values[id].url.trim(), values[id].key.trim());
+  const handleCopyLink = async (id: ConnId) => {
+    const prompt = id === 'cen'
+      ? (values.cen.url.trim() && values.cen.key.trim()
+          ? ['Acesso da Ponte da Central (Salro) — inclui a chave secreta, trate como senha:',
+             `- Link da ponte: ${values.cen.url.trim()}`, `- Chave secreta: ${values.cen.key.trim()}`,
+             'Cole só onde confiar.'].join('\n')
+          : '')
+      : linkPrompt(id as LinkAppKey, values[id].url.trim(), values[id].key.trim());
     if (!prompt) return;
     try {
       await navigator.clipboard.writeText(prompt);
@@ -802,17 +833,30 @@ function ConexoesSheet({
         {syncMessage && (
           <p className="rounded-xl bg-muted px-3.5 py-2.5 text-[12.5px] text-foreground">{syncMessage}</p>
         )}
+        <div className="rounded-2xl border border-border p-3.5 space-y-2">
+          <p className="text-[13px] text-muted-foreground">
+            Já salvou a chave em outro app Salro neste aparelho (Vendas, Salário, Recibos ou Meu IR)?
+            A Central importa sozinha ao abrir esta tela, sem mostrar a chave.
+          </p>
+          <Button variant="secondary" className="w-full min-h-[44px]" onClick={() => aplicarImportacao(values, true)}>
+            Importar deste aparelho
+          </Button>
+          {importMsg && <p className="text-[12.5px] font-semibold text-foreground">{importMsg}</p>}
+        </div>
         {(['sal', 'rec', 'ir', 'ven', 'wise', 'cen'] as ConnId[]).map((id) => (
           <div key={id} className="rounded-2xl border border-border p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[14px] font-semibold text-foreground">{CONN_KEYS[id].label}</p>
+                <p className="text-[14px] font-semibold text-foreground">
+                  {CONN_KEYS[id].label}
+                  {importados.includes(id) && <span className="ml-1.5 text-[12px] font-semibold">✓ deste aparelho</span>}
+                </p>
                 <p className="text-[12px] text-muted-foreground">{CONN_KEYS[id].desc}</p>
               </div>
-              {id !== 'cen' && values[id].url && values[id].key && (
+              {values[id].url && values[id].key && (
                 <button
                   type="button"
-                  onClick={() => handleCopyLink(id as LinkAppKey)}
+                  onClick={() => handleCopyLink(id)}
                   aria-label={`Copiar acesso ${CONN_KEYS[id].label} (inclui a chave secreta: cole só onde confiar)`}
                   title="Inclui a chave secreta: cole só onde confiar"
                   className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11.5px] font-semibold text-secondary-foreground cursor-pointer"
