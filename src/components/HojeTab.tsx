@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Landmark,
+  LayoutGrid,
   Plane,
   RefreshCw,
   Settings2,
@@ -107,17 +108,17 @@ export function HojeTab(props: HojeTabProps) {
       {/* Top context row */}
       <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-medium text-muted-foreground">
+          <p className="text-[14px] font-medium text-muted-foreground">
             {todayLabel} · {cycleActive ? `Ciclo ${periodoLabel}` : `Mês ${periodoLabel}`}
           </p>
-          <h2 className="mt-0.5 text-[26px] sm:text-[28px] leading-[1.15] font-bold tracking-[-0.025em] text-foreground">
+          <h2 className="mt-0.5 text-[30px] sm:text-[32px] leading-[1.15] font-bold tracking-[-0.025em] text-foreground">
             Central da Salro
           </h2>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {demo && (
-            <Button variant="secondary" size="sm" onClick={onToggleDemo} className="min-h-[40px]">
+            <Button variant="secondary" size="sm" onClick={onToggleDemo} className="min-h-[48px]">
               Sair da demonstração
             </Button>
           )}
@@ -127,7 +128,7 @@ export function HojeTab(props: HojeTabProps) {
               size="sm"
               onClick={onSync}
               disabled={syncing}
-              className="min-h-[40px]"
+              className="min-h-[48px]"
               aria-label="Atualizar dados das pontes"
             >
               <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} />
@@ -140,16 +141,17 @@ export function HojeTab(props: HojeTabProps) {
       {/* Signature Salro Navy Hero Dashboard: two separated currency pillars (¥ | R$) */}
       <section
         aria-label="Visão geral dos dois lados"
-        className="relative overflow-hidden rounded-[26px] bg-[#091835] text-[#F7F3EA] border border-[#FBE5BF]/16 p-5 sm:p-7"
+        className="relative overflow-hidden rounded-[24px] bg-[#091835] text-[#F7F3EA] border border-[#FBE5BF]/16 border-t-4 border-t-[#7C5CD6] px-[22px] pt-7 pb-6 sm:p-8"
       >
         <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#FBE5BF]/14">
           <div className="flex items-center gap-3 min-w-0">
             <SalroIsotype variant="bare" className="h-9 w-9" />
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[#FBE5BF] truncate">
-                {demo ? 'Painel em modo demonstração' : 'Seus apps em um único lugar'}
+              <p className="text-[15px] font-semibold text-[#FBE5BF]">
+                A vida está progredindo
               </p>
-              <p className="text-[12px] text-[#F7F3EA]/70 truncate">
+              <p className="text-[13.5px] text-[#F7F3EA]/70">
+                {demo ? 'Modo demonstração · ' : ''}
                 {connectedAppsCount > 0
                   ? `${connectedAppsCount} de 4 apps com leitura · ¥ e R$ sempre separados`
                   : 'Conecte as pontes para reunir seus saldos'}
@@ -159,7 +161,7 @@ export function HojeTab(props: HojeTabProps) {
           <button
             type="button"
             onClick={() => onGoTab('vida')}
-            className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-[#FBE5BF] hover:bg-white/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="hidden sm:inline-flex min-h-[52px] items-center gap-1.5 rounded-xl px-4 text-[15px] font-semibold text-[#FBE5BF] hover:bg-white/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <span>Painel da Vida</span>
             <ArrowRight className="h-4 w-4" />
@@ -169,8 +171,8 @@ export function HojeTab(props: HojeTabProps) {
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 sm:divide-x sm:divide-[#FBE5BF]/14">
           {/* Japão ¥ Pillar */}
           <div className="space-y-2">
-            <p className="text-[12.5px] font-medium text-[#FBE5BF]/85">
-              Japão · Iene (¥)
+            <p className="text-[15px] font-medium text-[#FBE5BF]">
+              Japão · Iene (¥) · sobra do período
               {sobraPct != null && (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -179,19 +181,19 @@ export function HojeTab(props: HojeTabProps) {
               )}
             </p>
             <p className={cn(
-              'text-[32px] sm:text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums salro-sensitive',
-              sobra != null && sobra < 0 ? 'text-rose-300' : 'text-[#F7F3EA]'
+              'text-[clamp(44px,11vw,56px)] leading-none font-[850] tracking-[-0.03em] tabular-nums salro-sensitive',
+              sobra != null && sobra < 0 ? 'text-[#F87171]' : sobra != null && sobra > 0 ? 'text-[#4ADE80]' : 'text-[#F7F3EA]'
             )}>
               {fmtJPY(sobra)}
             </p>
-            <p className="text-[12.5px] text-[#F7F3EA]/70 tabular-nums">
+            <p className="text-[14px] text-[#F7F3EA]/80 tabular-nums">
               {sobra != null ? 'Sobra do período' : 'Sem leitura de Salário e Recibos'}
               {anuaisCount > 0 && sobraLivre != null && (
                 <>
                   <span aria-hidden="true"> · </span>
                   <span className="salro-sensitive">Livre {fmtJPY(sobraLivre)}</span>
                   <span aria-hidden="true"> · </span>
-                  <span className="text-[#CD9264]">ESTIMATIVA</span>
+                  <span className="text-[#FBE5BF]">ESTIMATIVA</span>
                 </>
               )}
             </p>
@@ -199,8 +201,8 @@ export function HojeTab(props: HojeTabProps) {
 
           {/* Brasil R$ Pillar */}
           <div className="space-y-2 sm:pl-8 pt-5 sm:pt-0 border-t sm:border-t-0 border-[#FBE5BF]/14">
-            <p className="text-[12.5px] font-medium text-[#FBE5BF]/85">
-              Brasil · Real (R$)
+            <p className="text-[15px] font-medium text-[#FBE5BF]">
+              Brasil · Real (R$) · patrimônio
               {meta && (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -208,23 +210,23 @@ export function HojeTab(props: HojeTabProps) {
                 </>
               )}
             </p>
-            <p className="text-[32px] sm:text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums text-[#F7F3EA] salro-sensitive">
+            <p className="text-[clamp(32px,8vw,40px)] leading-none font-[800] tracking-[-0.03em] tabular-nums text-[#F7F3EA] salro-sensitive">
               {irSummary ? fmtBRL(irSummary.totalCost) : '—'}
             </p>
             {meta ? (
               <div className="space-y-1.5 pt-0.5 max-w-xs">
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15 salro-sensitive-chart">
                   <div
-                    className="h-full origin-left rounded-full bg-[#CD9264] transition-transform duration-300"
+                    className="h-full origin-left rounded-full bg-[#7C5CD6] transition-transform duration-300"
                     style={{ transform: `scaleX(${Math.max(0, Math.min(100, meta.pct)) / 100})` }}
                   />
                 </div>
-                <p className="text-[12px] text-[#F7F3EA]/70 tabular-nums salro-sensitive">
+                <p className="text-[13.5px] text-[#F7F3EA]/80 tabular-nums salro-sensitive">
                   Meta Liberdade: {fmtBRL(meta.invested)} de {fmtBRL(meta.goal)}
                 </p>
               </div>
             ) : (
-              <p className="text-[12.5px] text-[#F7F3EA]/70">
+              <p className="text-[14px] text-[#F7F3EA]/80">
                 Patrimônio a custo no Meu IR
               </p>
             )}
@@ -234,7 +236,7 @@ export function HojeTab(props: HojeTabProps) {
         <button
           type="button"
           onClick={() => onGoTab('vida')}
-          className="mt-5 sm:hidden inline-flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-white/10 text-[13px] font-semibold text-[#FBE5BF] hover:bg-white/15 transition-colors cursor-pointer"
+          className="mt-5 sm:hidden inline-flex w-full min-h-[52px] items-center justify-center gap-1.5 rounded-xl bg-white/10 text-[15px] font-semibold text-[#FBE5BF] hover:bg-white/15 transition-colors cursor-pointer"
         >
           <span>Abrir Painel da Vida</span>
           <ArrowRight className="h-4 w-4" />
@@ -271,6 +273,27 @@ export function HojeTab(props: HojeTabProps) {
         </Card>
       )}
 
+      {/* Atalhos OJO: Hoje curto, toque grande (zero função removida) */}
+      <nav className="grid grid-cols-2 gap-3" aria-label="Atalhos">
+        {([
+          { icon: TrendingUp, title: 'Painel da Vida', sub: '¥ e R$ lado a lado', go: () => onGoTab('vida') },
+          { icon: Plane, title: 'Remessas', sub: 'Japão → Brasil', go: () => onOpenSheet('remessas') },
+          { icon: LayoutGrid, title: 'Apps Salro', sub: 'Salário, Recibos e mais', go: () => onGoTab('apps') },
+          { icon: Settings2, title: 'Conexões', sub: 'Pontes e chaves', go: () => onOpenSheet('conexoes') }
+        ] as const).map((a) => (
+          <button
+            key={a.title}
+            type="button"
+            onClick={a.go}
+            className="flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[18px] border border-border bg-card p-4 text-left transition-colors hover:bg-muted/50 active:bg-[rgba(124,92,214,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C5CD6] cursor-pointer"
+          >
+            <a.icon className="h-6 w-6 text-[#7C5CD6]" aria-hidden="true" />
+            <span className="text-[16.5px] font-bold text-foreground">{a.title}</span>
+            <span className="text-[13.5px] text-muted-foreground">{a.sub}</span>
+          </button>
+        ))}
+      </nav>
+
       {/* Attention rows (only when real items need action) */}
       {(overdueBills > 0 || urgentChecklist.length > 0) && (
         <section className="space-y-2.5" aria-label="Precisa de atenção">
@@ -282,7 +305,7 @@ export function HojeTab(props: HojeTabProps) {
               <button
                 type="button"
                 onClick={() => onOpenSheet('rec')}
-                className="flex w-full min-h-[60px] items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 transition-colors cursor-pointer"
+                className="flex w-full min-h-[68px] items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 transition-colors cursor-pointer"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/12 text-destructive">
                   <AlertCircle className="h-5 w-5" />
@@ -306,7 +329,7 @@ export function HojeTab(props: HojeTabProps) {
                   key={item.id}
                   type="button"
                   onClick={() => onOpenSheet('checklist')}
-                  className="flex w-full min-h-[60px] items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 transition-colors cursor-pointer"
+                  className="flex w-full min-h-[68px] items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 transition-colors cursor-pointer"
                 >
                   <div
                     className={cn(
@@ -334,7 +357,13 @@ export function HojeTab(props: HojeTabProps) {
         </section>
       )}
 
-      {/* Separated Connected Apps Dashboard: Japão (¥) vs Brasil (R$) */}
+      {/* Dobras OJO: detalhe toque-abre, nada removido */}
+      <details className="salro-dobra rounded-[18px] border border-border bg-card">
+        <summary className="flex min-h-[60px] items-center justify-between gap-3 px-5 py-3 text-[16.5px] font-bold text-foreground">
+          <span>Seus apps em detalhe <span className="block text-[13.5px] font-medium text-muted-foreground">Japão (¥) e Brasil (R$), sempre separados</span></span>
+          <span className="salro-dobra-seta text-[20px]" aria-hidden="true">▾</span>
+        </summary>
+        <div className="px-4 pb-4 pt-1">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Column 1: Japão (¥) */}
         <section className="space-y-3" aria-label="Aplicativos em Iene">
@@ -432,7 +461,7 @@ export function HojeTab(props: HojeTabProps) {
                     {fmtPctPlain(meta.pct)}
                   </span>
                 </div>
-                <Progress value={meta.pct} indicatorClassName="bg-[#CD9264]" className="salro-sensitive-chart" />
+                <Progress value={meta.pct} indicatorClassName="bg-[#7C5CD6]" className="salro-sensitive-chart" />
                 <p className="text-[12px] text-muted-foreground tabular-nums salro-sensitive">
                   {fmtBRL(meta.invested)} de {fmtBRL(meta.goal)}
                 </p>
@@ -442,6 +471,15 @@ export function HojeTab(props: HojeTabProps) {
         </section>
       </div>
 
+        </div>
+      </details>
+
+      <details className="salro-dobra rounded-[18px] border border-border bg-card">
+        <summary className="flex min-h-[60px] items-center justify-between gap-3 px-5 py-3 text-[16.5px] font-bold text-foreground">
+          <span>Remessas e checklist <span className="block text-[13.5px] font-medium text-muted-foreground">Ponte Japão → Brasil e organização</span></span>
+          <span className="salro-dobra-seta text-[20px]" aria-hidden="true">▾</span>
+        </summary>
+        <div className="px-4 pb-4 pt-1">
       {/* Bridge row: Remessas (¥ e R$ lado a lado, nunca convertidos) + Checklist */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" aria-label="Ponte e organização">
         <Card className="lg:col-span-7 overflow-hidden">
@@ -503,6 +541,8 @@ export function HojeTab(props: HojeTabProps) {
           </button>
         </Card>
       </section>
+        </div>
+      </details>
     </div>
   );
 }
@@ -534,22 +574,22 @@ function AppDashboardCard({
         <button
           type="button"
           onClick={onInspect}
-          className="flex flex-1 min-w-0 items-center gap-3.5 p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="flex flex-1 min-w-0 items-center gap-3.5 p-5 min-h-[96px] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
             <Icon className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[15.5px] font-bold text-foreground truncate">{title}</p>
-              <p className={cn('text-[16px] font-bold tabular-nums tracking-[-0.02em] text-foreground shrink-0 salro-sensitive', valueClass)}>
+              <p className="text-[17px] font-bold text-foreground truncate">{title}</p>
+              <p className={cn('text-[20px] font-[800] tabular-nums tracking-[-0.02em] text-foreground shrink-0 salro-sensitive', valueClass)}>
                 {value}
               </p>
             </div>
-            <p className="text-[12.5px] text-muted-foreground truncate">
+            <p className="text-[14px] text-muted-foreground truncate">
               {subtitle} · {stateLabel}
             </p>
-            <p className="text-[12px] text-muted-foreground tabular-nums truncate salro-sensitive">
+            <p className="text-[13.5px] text-muted-foreground tabular-nums truncate salro-sensitive">
               {meta}
             </p>
           </div>
@@ -563,7 +603,7 @@ function AppDashboardCard({
             rel="noopener noreferrer"
             aria-label={`Abrir aplicativo ${title}`}
             title={`Abrir ${title}`}
-            className="flex w-12 shrink-0 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="flex w-14 shrink-0 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <ExternalLink className="h-4 w-4" />
           </a>

@@ -146,7 +146,7 @@ export function AppsTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
         <div>
-          <h2 className="text-[26px] font-bold tracking-[-0.025em] text-foreground">Apps Salro</h2>
+          <h2 className="text-[30px] font-bold tracking-[-0.025em] text-foreground">Apps Salro</h2>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             Cada app mantém seus próprios dados e moedas separados. Toque para ver o resumo ou no ícone à direita para abrir o app.
           </p>

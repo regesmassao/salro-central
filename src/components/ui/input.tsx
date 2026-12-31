@@ -8,7 +8,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
       ref={ref}
       type={type}
       className={cn(
-        'flex min-h-[44px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50',
+        'flex min-h-[52px] w-full rounded-xl border border-input bg-background px-4 py-3 text-[16px] text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}
@@ -52,7 +52,7 @@ export function SecretInput({
         aria-controls={id}
         aria-pressed={show}
         aria-label={`${show ? 'Ocultar' : 'Mostrar'} ${label}`}
-        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-[52px] shrink-0 items-center gap-1.5 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
         <span>{show ? 'Ocultar' : 'Mostrar'}</span>
@@ -79,7 +79,7 @@ export const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttribute
   ({ className, ...props }, ref) => (
     <label
       ref={ref}
-      className={cn('text-[13px] font-medium text-foreground block mb-1.5', className)}
+      className={cn('text-[14.5px] font-semibold text-foreground block mb-2', className)}
       {...props}
     />
   )
@@ -91,7 +91,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        'flex min-h-[44px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-[15px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring',
+        'flex min-h-[52px] w-full rounded-xl border border-input bg-background px-4 py-3 text-[16px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring',
         className
       )}
       {...props}

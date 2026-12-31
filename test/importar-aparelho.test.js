@@ -1,5 +1,5 @@
 
-/* Importar deste aparelho v3.3.8 (#13): Central le chaves Salro da mesma
+/* Importar deste aparelho v3.3.9 (#13): Central le chaves Salro da mesma
    origem sem exibir/logar, preenche so vazio, selo de confirmacao.
    Rodar: node --test test/importar-aparelho.test.js */
 import test from 'node:test';
@@ -30,13 +30,13 @@ test('Conexoes importa automatico ao abrir + botao + selo, sem mostrar valor', (
   assert.doesNotMatch(a, /console\./);
 });
 
-test('copiar acesso em todas as pontes, chave mascarada, versao 3.3.8', () => {
+test('copiar acesso em todas as pontes, chave mascarada, versao 3.3.9', () => {
   const a = ler('src/components/Sheets.tsx');
   assert.match(a, /Copiar acesso/);
   assert.doesNotMatch(a, /id !== 'cen' && values\[id\]\.url/);
   assert.match(a, /<SecretInput/);
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.8');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-8/);
-  assert.match(ler('STATUS.md'), /v3\.3\.8/);
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.9');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-9/);
+  assert.match(ler('STATUS.md'), /v3\.3\.9/);
   assert.match(ler('manual-dos-apps-central.md'), /Importar deste aparelho/);
 });

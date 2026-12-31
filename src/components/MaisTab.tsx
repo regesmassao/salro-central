@@ -51,7 +51,7 @@ export function MaisTab({
   return (
     <div className="space-y-5">
       <div className="pt-1">
-        <h2 className="text-[26px] font-bold tracking-[-0.025em] text-foreground">Mais</h2>
+        <h2 className="text-[30px] font-bold tracking-[-0.025em] text-foreground">Mais</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           Organização, conexões, ciclo e preferências do aparelho.
         </p>

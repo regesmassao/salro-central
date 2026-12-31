@@ -27,7 +27,8 @@
   --color-warning: var(--warning);
   --color-salro-navy: #091835;
   --color-salro-cream: #FBE5BF;
-  --color-salro-paper: #F7F3EA;
+  --color-salro-paper: #FFF8EC;
+  --color-salro-violet: #7C5CD6;
   --color-salro-gold: #CD9264;
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -36,25 +37,25 @@
 }
 
 :root {
-  --background: #F5F2EB;
+  --background: #FFF8EC;
   --foreground: #091835;
-  --card: #FFFFFF;
+  --card: #FFFDF8;
   --card-foreground: #091835;
-  --popover: #FFFFFF;
+  --popover: #FFFDF8;
   --popover-foreground: #091835;
   --primary: #091835;
   --primary-foreground: #FBF7EE;
-  --secondary: #ECE6DA;
+  --secondary: #F3E8D2;
   --secondary-foreground: #091835;
-  --muted: #F0ECE3;
+  --muted: #F7ECD8;
   --muted-foreground: #4C5970;
-  --accent: #F6EBDA;
+  --accent: rgba(124, 92, 214, 0.12);
   --accent-foreground: #091835;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
-  --border: rgba(9, 24, 53, 0.10);
+  --border: rgba(9, 24, 53, 0.12);
   --input: rgba(9, 24, 53, 0.18);
-  --ring: #CD9264;
+  --ring: #7C5CD6;
   --money-pos: #166534;
   --money-neg: #B91C1C;
   --warning: #9A5A1A;
@@ -68,7 +69,7 @@
   --card-foreground: #F7F3EA;
   --popover: #15294F;
   --popover-foreground: #F7F3EA;
-  --primary: #CD9264;
+  --primary: #A78BFA;
   --primary-foreground: #091835;
   --secondary: #1A2F56;
   --secondary-foreground: #F7F3EA;
@@ -80,7 +81,7 @@
   --destructive-foreground: #091835;
   --border: rgba(251, 229, 191, 0.14);
   --input: rgba(251, 229, 191, 0.22);
-  --ring: #CD9264;
+  --ring: #7C5CD6;
   --money-pos: #4ADE80;
   --money-neg: #F87171;
   --warning: #FBBF24;
@@ -92,6 +93,7 @@
     border-color: var(--border);
   }
   html {
+    font-size: 17px;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -165,3 +167,11 @@ body.salro-valores-ocultos .salro-sensitive-chart {
 .animate-fade-in {
   animation: backdropFadeIn 180ms ease-out forwards;
 }
+
+/* OJO v3.3.8: dobra toque-abre (Hoje curto) — summary 60px, ▾ violeta
+   (acento nunca pinta valor), toque marca selecionado. */
+details.salro-dobra > summary { list-style: none; cursor: pointer; }
+details.salro-dobra > summary::-webkit-details-marker { display: none; }
+details.salro-dobra > summary .salro-dobra-seta { color: #7C5CD6; transition: transform 200ms ease; }
+details.salro-dobra[open] > summary .salro-dobra-seta { transform: rotate(180deg); }
+details.salro-dobra > summary:active { background: rgba(124, 92, 214, 0.12); }

@@ -340,7 +340,7 @@ export function VidaTab({
                       {fmtPctPlain(brl.meta.pct)}
                     </span>
                   </div>
-                  <Progress value={brl.meta.pct} indicatorClassName="bg-[#CD9264]" className="salro-sensitive-chart" />
+                  <Progress value={brl.meta.pct} indicatorClassName="bg-[#7C5CD6]" className="salro-sensitive-chart" />
                   <p className="text-[12px] text-muted-foreground tabular-nums salro-sensitive">
                     {fmtBRL(brl.meta.invested)} de {fmtBRL(brl.meta.goal)}
                   </p>
@@ -441,7 +441,7 @@ export function VidaTab({
   return (
     <div className="space-y-4">
       <div className="pt-1">
-        <h2 className="text-[26px] font-bold tracking-[-0.025em] text-foreground">Painel da Vida</h2>
+        <h2 className="text-[30px] font-bold tracking-[-0.025em] text-foreground">Painel da Vida</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           Iene (¥) e Real (R$) separados, sem conversão automática.
         </p>

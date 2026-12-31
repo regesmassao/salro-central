@@ -11,7 +11,7 @@ interface SalroIsotypeProps {
 
 /**
  * Official Salro tree-spark isotype matching /public/icon.svg:
- * Deep Navy (#091835), luminous Cream (#FBE5BF) branches/fruits, and Tan Gold (#CD9264) crown spark.
+ * Deep Navy (#091835), luminous Cream (#FBE5BF) branches/fruits, and Violeta Cósmico (#7C5CD6) crown spark (acento Central).
  */
 export function SalroIsotype({ className, variant = 'badge', title }: SalroIsotypeProps) {
   return (
@@ -44,7 +44,7 @@ export function SalroIsotype({ className, variant = 'badge', title }: SalroIsoty
       <circle cx="47" cy="35" r="2.7" fill="#FBE5BF" />
       <path
         d="M32 8 l1.9 4.3 L38.2 14.2 l-4.3 1.9 L32 20.4 l-1.9 -4.3 L25.8 14.2 l4.3 -1.9 Z"
-        fill="#CD9264"
+        fill="#7C5CD6"
       />
     </svg>
   );
@@ -80,7 +80,7 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
             <SalroIsotype variant="bare" className="h-9 w-9" />
             <div className="leading-tight">
               <p className="text-[17px] font-bold tracking-[-0.02em] text-[#F7F3EA]">
-                Salro <span className="text-[#CD9264]">Central</span>
+                Salro <span className="text-[#A78BFA]">Central</span>
               </p>
               <p className="text-[13.5px] font-medium text-[#FBE5BF]">
                 Valorizando cada momento.
@@ -97,34 +97,34 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
             <button
               type="button"
               onClick={() => onGoTab('hoje')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[36px]"
+              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
             >
               Hoje
             </button>
             <button
               type="button"
               onClick={() => onGoTab('vida')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[36px]"
+              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
             >
               Vida
             </button>
             <button
               type="button"
               onClick={() => onGoTab('apps')}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[36px]"
+              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
             >
               Apps
             </button>
             <button
               type="button"
               onClick={onOpenConnections}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[36px]"
+              className="hover:text-white hover:underline underline-offset-4 transition-colors cursor-pointer min-h-[48px]"
             >
               Conexões
             </button>
           </nav>
           <p className="text-[11.5px] text-[#F7F3EA]/55 tabular-nums">
-            Salro Central v3.3.8 · Dados locais preservados
+            Salro Central v3.3.9 · Dados locais preservados
           </p>
         </div>
       </div>

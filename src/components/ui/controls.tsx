@@ -77,9 +77,9 @@ export function SegmentedTabs<T extends string>({
             aria-selected={active}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              'flex-1 min-h-[38px] whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'flex-1 min-h-[52px] whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               active
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground shadow-sm ring-2 ring-[#7C5CD6]'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >

@@ -2,6 +2,23 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.9 (2026-12-31): **tela mais fácil de ler (padrão
+> OJO)** — ao abrir, o cartão marinho diz **"A vida está progredindo"**
+> e a **sobra do período em ¥ aparece gigante** (verde só quando é
+> sobra positiva, vermelho quando negativa); o patrimônio em R$
+> continua ao lado, sempre separado, nunca somado. O fundo ficou
+> **papel claro**, as letras e os botões **maiores**, e a faixa
+> **violeta** no topo do cartão é a cor da Central (ela nunca pinta
+> valor). A aba **Hoje** ficou curta: depois do cartão vêm
+> **atalhos grandes** (Painel da Vida, Remessas, Apps Salro,
+> Conexões) e duas **dobras toque-abre** — **"Seus apps em detalhe"**
+> e **"Remessas e checklist"** — toque na dobra para abrir o detalhe
+> de sempre. **Nada foi removido:** as 4 abas (Hoje, Vida, Apps,
+> Mais), o Painel da Vida, as Remessas, as Conexões com chave
+> mascarada e **Copiar acesso**, o olho **Ocultar/Mostrar**, o ciclo
+> do mês editável e o login só na primeira vez continuam iguais.
+> Seus dados não são apagados nem movidos.
+>
 > Atualização v3.3.8 (2026-12-31): **Importar deste aparelho** — se a
 > chave já está salva em outro app Salro neste mesmo aparelho (Vendas,
 > Salário, Recibos ou Meu IR), a Central importa sozinha ao abrir
