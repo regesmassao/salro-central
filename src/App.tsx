@@ -532,6 +532,7 @@ export function App() {
               painel={painel}
               salInner={effective.salInner}
               irData={effective.irData}
+              venData={effective.venData}
               anuais={anuais}
               saques={saques}
               wiseTransfers={effective.wiseTransfers}
