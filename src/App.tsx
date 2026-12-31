@@ -45,6 +45,8 @@ import {
   type ConnId,
   LS,
   buscarCotacoesBrapi,
+  compactarCachePonte,
+  validarLeituraPonte,
   extractInnerData,
   fetchBridgeJson,
   importarChaveBrapiDoAparelho,
@@ -134,10 +136,16 @@ export function App() {
       if (!url || !key) return;
       try {
         const data = await fetchBridgeJson(url, key, 'read');
-        store.set(cacheKey, data);
+        validarLeituraPonte(id, data);
+        /* Cache leve (sem foto/OCR) e ✓ só depois de gravar de
+           verdade — antes a cota estourava em silêncio (Recibos). */
+        if (!store.set(cacheKey, compactarCachePonte(id, data))) {
+          throw new Error('sem espaço neste aparelho para guardar a leitura');
+        }
         results.push(`${CONN_KEYS[id].label} ✓`);
-      } catch {
-        results.push(`${CONN_KEYS[id].label}: erro`);
+      } catch (e) {
+        const motivo = e instanceof Error && e.message ? ` (${e.message})` : '';
+        results.push(`${CONN_KEYS[id].label}: erro${motivo}`);
       }
     };
 

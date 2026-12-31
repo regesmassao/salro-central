@@ -1,5 +1,12 @@
 # Manual dos apps Salro — capítulo: Central
 
+> Atualização v3.3.12 (2026-12-31): **Recibos JP na Central corrigido** —
+> a leitura da ponte agora guarda só os números (sem foto/texto dos
+> recibos, que estouravam o espaço do aparelho e faziam o cartão ficar
+> vazio mesmo com ✓). O ✓ só aparece depois de gravar de verdade; se
+> algo falhar, a mensagem mostra o motivo. Toque **Sincronizar** uma
+> vez para o cartão Recibos JP preencher.
+>
 > Atualização v3.3.11 (2026-12-31): **quadradinhos copiar/colar** — em
 > **☰ Mais → ⚙️ Conexões e pontes** não há mais botão “Copiar acesso”.
 > Ao lado de **cada campo** (link e chave de cada ponte, e a chave

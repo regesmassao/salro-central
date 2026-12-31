@@ -90,11 +90,14 @@ export const store = {
       return fallback;
     }
   },
-  set(k: string, v: unknown): void {
+  set(k: string, v: unknown): boolean {
     try {
       localStorage.setItem(k, JSON.stringify(v));
+      return true;
     } catch {
-      /* armazenamento indisponível: segue sem travar a interface */
+      /* Sem espaço/indisponível: quem chama decide avisar — nunca
+         fingir que salvou (bug Recibos v3.3.12). */
+      return false;
     }
   },
   getRaw(k: string, fallback = ''): string {
@@ -455,6 +458,62 @@ export function makeDemoData(ref: Date): {
   ];
 
   return { salInner: msjInner, irData, recData, venData, wiseTransfers, wiseActivities, updatedAt: ref.toISOString() };
+}
+
+
+/* Cache leve das pontes (v3.3.12): o backup do Recibos carrega foto
+   (data:image) e texto OCR de cada item — vários MB. Guardar isso no
+   localStorage da Central estourava a cota, a gravação falhava em
+   silêncio e a tela dizia "Recibos JP ✓" com o cartão vazio
+   ("Sem conexão / Configure a ponte"). A Central só lê números:
+   o cache guarda só os campos que ela usa, sem foto/OCR/linhas. */
+const CAMPOS_RECIBO_CACHE = ['id', 'type', 'date', 'store', 'place', 'amount', 'category', 'dueDate', 'validUntil', 'paid'] as const;
+
+export function compactarCachePonte(id: ConnId, raw: unknown): unknown {
+  const semPesados = (v: unknown): unknown => {
+    if (typeof v === 'string') return v.startsWith('data:') && v.length > 2000 ? '' : v;
+    if (Array.isArray(v)) return v.map(semPesados);
+    if (v && typeof v === 'object') {
+      const out: Record<string, unknown> = {};
+      Object.entries(v as Record<string, unknown>).forEach(([k, val]) => {
+        if (k === 'photo' || k === 'foto' || k === 'ocrText') return;
+        out[k] = semPesados(val);
+      });
+      return out;
+    }
+    return v;
+  };
+  if (id !== 'rec' || !raw || typeof raw !== 'object') return semPesados(raw);
+  const r = raw as Record<string, unknown>;
+  const payload = (r.data && typeof r.data === 'object' ? r.data : r) as Record<string, unknown>;
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  const leves = items
+    .filter((it) => it && typeof it === 'object')
+    .map((it) => {
+      const src = it as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      CAMPOS_RECIBO_CACHE.forEach((k) => { if (src[k] !== undefined) out[k] = src[k]; });
+      return out;
+    });
+  const leve = {
+    app: payload.app, version: payload.version, exportedAt: payload.exportedAt,
+    items: leves, deleted: Array.isArray(payload.deleted) ? payload.deleted : []
+  };
+  return r.data && typeof r.data === 'object'
+    ? { exists: r.exists, updatedAt: r.updatedAt, data: leve }
+    : leve;
+}
+
+/* Leitura válida ou erro visível (v3.3.12): ponte que responde sem
+   backup, ou Recibos sem items, NÃO é sucesso — nada de ✓ silencioso. */
+export function validarLeituraPonte(id: ConnId, raw: unknown): void {
+  if (!raw || typeof raw !== 'object') throw new Error('resposta vazia da ponte');
+  const r = raw as Record<string, unknown>;
+  if (r.exists === false) throw new Error('ainda sem backup na nuvem — abra o app e sincronize');
+  if (id === 'rec') {
+    const payload = (r.data && typeof r.data === 'object' ? r.data : r) as Record<string, unknown>;
+    if (!Array.isArray(payload.items)) throw new Error('backup do Recibos sem itens legíveis');
+  }
 }
 
 export function extractInnerData<T>(raw: unknown): T | null {
