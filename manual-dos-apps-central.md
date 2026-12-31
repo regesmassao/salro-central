@@ -2,6 +2,12 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.5 (2026-12-31): ícone novo escuro papel claro —
+> fundo quase preto azulado, árvore Salro em papel claro e a faísca
+> violeta da Central. Se o ícone antigo continuar na tela inicial do
+> celular, apague o atalho e adicione de novo pelo navegador; seus
+> dados não são apagados, continuam guardados no aparelho.
+>
 > Vale para a Central v3.2.1 (publicada em 2026-12-20), já com a
 > redistribuição de 2026-12-20 (4 abas embaixo, sem menu gaveta), a
 > camada do estudo dos 9 sites (2026-12-20: caixa de decisões,
