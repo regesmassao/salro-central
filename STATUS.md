@@ -4,6 +4,18 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.10 (2026-12-31, issue #17)** — chave brapi em Conexões e pontes:
+  cartão "Cotações automáticas (brapi.dev)" com `SecretInput` mascarado
+  + olho Mostrar/Ocultar e botão "Copiar chave" com aviso; salva só
+  neste aparelho (`central-brapi-token`, fora de backup) e também na
+  chave do Meu IR (`mdi-brapi-token`) para compartilhar neste aparelho.
+  Importa sozinha do Meu IR neste aparelho sem sobrescrever nem mostrar
+  valor (selo "✓ deste aparelho"). Ao sincronizar, busca cotações de
+  ações/FIIs/ETFs da carteira lida do Meu IR e atualiza só as quotes do
+  cache; Tesouro segue manual; falha mantém cotações anteriores.
+  Versão/cache-bust/SW 3.3.10; manual + teste `test/brapi.test.js` na
+  mesma versão. Dados/sync/login/chaves das pontes intactos.
+  Rollback: reverter o merge da v3.3.10.
 - **v3.3.9 (2026-12-31, OJO Salário V6.7.12)** — etapa 1:
   STATUS/manual lidos via conector GitHub em pasta nova
   (`central-ojo-fresh-20261231`, head `ea4ecc8` v3.3.7; durante o trabalho a v3.3.8 Importar deste aparelho (#13, merge `ed886b9`) entrou na main — OJO rebaseado sobre ela como v3.3.9, Importar preservado); cópia local
