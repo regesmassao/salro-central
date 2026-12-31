@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Mail, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input, Label } from '@/components/ui/input';
+import { Input, Label, SecretInput } from '@/components/ui/input';
 import { SalroIsotype } from '@/components/SalroLogo';
 import { LS, getSavedAccount, hasExistingUserData, store } from '@/lib/storage';
 
@@ -297,10 +297,9 @@ export function AuthGate({
             </div>
             <div>
               <Label htmlFor="authPass">Senha</Label>
-              <Input
+              <SecretInput
                 id="authPass"
-                type="password"
-                autoComplete="current-password"
+                label="senha"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
               />
@@ -319,8 +318,11 @@ export function AuthGate({
             </button>
             {showReset && (
               <div className="rounded-xl border border-border p-3 space-y-2">
-                <Input placeholder="Código de 6 números" inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
-                <Input type="password" placeholder="Senha nova" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value)} />
+                <Input placeholder="Código de 6 números" inputMode="numeric" autoComplete="off" aria-label="Código de 6 números" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+                <div>
+                  <Label htmlFor="authPassNova">Senha nova</Label>
+                  <SecretInput id="authPassNova" label="senha nova" placeholder="Senha nova" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value)} />
+                </div>
                 <Button size="sm" onClick={handleReset} className="w-full">Salvar senha nova</Button>
               </div>
             )}

@@ -4,6 +4,15 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.6 (2026-12-31)** — chave/senha mascaradas com olho: auditoria
+  achou chaves das pontes e senhas já `type=password`, mas sem olho e
+  senha de login com `current-password`; nenhum `console.*` em produção.
+  `SecretInput` (ui/input.tsx) nasce mascarado, `autocomplete off`, olho
+  rotulado Mostrar/Ocultar, remascara ao sair do app; usado nas 6 chaves
+  das pontes, senha de login e senha nova. Botão “Link” virou “Copiar
+  acesso” avisando que inclui a chave. Cache-bust `?v=3.3.6` (sem SW
+  nesta stack); teste `test/chave-secreta.test.js`; manual atualizado.
+  Dados/sync/login intactos. Rollback: reverter o merge da v3.3.6.
 - **v3.3.5 (2026-12-31)** — ícone escuro papel claro: fundo `#090E1C`,
   isotipo `#FFF8EC`, faísca Violeta Cósmico `#7C5CD6`. PNGs
   `public/icon-180.png` (apple-touch), `icon-192/512.png` (any),
