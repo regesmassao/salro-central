@@ -22,7 +22,7 @@ test('✓ só após gravar; erro visível com motivo, sem sucesso silencioso', (
   assert.match(a, /sem espaço neste aparelho/);
 });
 
-test('versão 3.3.14', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.14');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-14/);
+test('versão 3.3.15', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.15');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-15/);
 });

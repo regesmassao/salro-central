@@ -1,16 +1,17 @@
-/* Salro Central — service worker (v3.3.14, OJO, login memorizado/Tela de Início).
+/* Salro Central — service worker (v3.3.15, OJO, login memorizado/Tela de Início).
    Network-first: com internet sempre a versão nova; sem internet abre a
    última cópia guardada (a sessão validada mora no localStorage e o
    AuthGate honra ela offline). NUNCA cacheia cross-origin (API de conta,
    pontes com chave na URL) nem método diferente de GET. */
-const CACHE = 'salro-central-v3-3-14';
+const CACHE = 'salro-central-v3-3-15';
 const SHELL = [
   '/salro-central/',
   '/salro-central/manifest.webmanifest',
   '/salro-central/icon-180.png',
   '/salro-central/icon-192.png',
   '/salro-central/icon-512.png',
-  '/salro-central/icon.svg'
+  '/salro-central/icon.svg',
+  '/salro-central/salro-mark-light.png'
 ];
 
 self.addEventListener('install', (event) => {

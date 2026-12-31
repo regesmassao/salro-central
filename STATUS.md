@@ -4,6 +4,27 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.15 (2026-12-31, issue #28) isotipo oficial sozinho no rodapé** —
+  Reges apontou o isotipo errado no rodapé (árvore desenhada no código
+  com "Salro Central" ao lado). Correção: asset oficial
+  `salro-mark-light.png` (mesmo do Manual, sha256
+  `c615c3af…864a0`) sozinho no rodapé, sem "Salro" ao lado, filete
+  violeta `#7C5CD6` só detalhe, "Valorizando cada momento." só no
+  rodapé (saiu da tela de entrada/AuthGate), versão v3.3.15 visível
+  no rodapé/manual/Sheets. PNG pela rota da casa:
+  `icones/isotipo-rodape-v3315.b64` (nome + sha256 + base64), plugin
+  do vite emite `salro-mark-light.png` no dist e confere o sha256;
+  SW cache `salro-central-v3-3-15` com o PNG no SHELL. Sem suporte
+  novo no rodapé (a Central não tinha padrão de suporte; atalhos
+  Hoje/Vida/Apps/Conexões mantidos). Dados do casal/login/chaves/
+  pontes/preço intactos (nenhum arquivo dessas áreas alterado além
+  da frase removida do AuthGate). Manual + teste
+  `test/rodape-isotipo.test.js` na mesma versão; foto antes/depois
+  fictícia em `central-rodape-antes-depois-2026-12-31/` (goal files).
+  Auditoria: topo/sidebar/hero/login ainda usam a árvore desenhada
+  (`SalroIsotype`) e o `icon.svg` idem — fora do escopo rodapé,
+  corrigir em entrega própria se o Reges quiser. Rollback: reverter
+  o merge da v3.3.15 (volta v3.3.14; dados locais intactos).
 - **v3.3.14 (2026-12-31) papel #FFFCF5; anterior v3.3.13** — Medidor de Liberdade corrigido: dizia
   "Nível ainda não definido" e não dava para selecionar. Causa:
   `nivelMedidor` só lia `irData.placarLiberdade`, campo que nenhum app
