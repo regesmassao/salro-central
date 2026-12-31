@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
@@ -15,6 +16,50 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   )
 );
 Input.displayName = 'Input';
+
+/* Campo de segredo (chave/token/senha): nasce mascarado (type=password),
+   autocomplete desligado e olho rotulado mostrar/ocultar. O valor nunca é
+   logado; ao sair do app (visibilitychange) volta a mascarar sozinho. */
+export function SecretInput({
+  id,
+  label,
+  className,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  const [show, setShow] = React.useState(false);
+  React.useEffect(() => {
+    const remask = () => {
+      if (document.hidden) setShow(false);
+    };
+    document.addEventListener('visibilitychange', remask);
+    return () => document.removeEventListener('visibilitychange', remask);
+  }, []);
+  return (
+    <div className="flex gap-2">
+      <Input
+        {...props}
+        id={id}
+        type={show ? 'text' : 'password'}
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className={cn('flex-1 min-w-0', className)}
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        aria-controls={id}
+        aria-pressed={show}
+        aria-label={`${show ? 'Ocultar' : 'Mostrar'} ${label}`}
+        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+        <span>{show ? 'Ocultar' : 'Mostrar'}</span>
+      </button>
+    </div>
+  );
+}
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
   ({ className, ...props }, ref) => (

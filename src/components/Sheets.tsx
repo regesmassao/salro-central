@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/controls';
-import { Input, Label, Select, Textarea } from '@/components/ui/input';
+import { Input, Label, SecretInput, Select, Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import {
   type AnualItem,
@@ -354,13 +354,13 @@ export function AppSheets(props: SheetsProps) {
         onSave={props.onSaveCycle}
       />
 
-      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.5">
+      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.6">
         <div className="space-y-4 text-[14px] leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">Moedas separadas:</strong> iene (¥) e real (R$) nunca são somados nem convertidos automaticamente.</p>
           <p><strong className="text-foreground">Estimativas rotuladas:</strong> despesas anuais previstas, sobra livre e saldo estimado do banco (Yucho) sempre trazem a marca ESTIMATIVA.</p>
           <p><strong className="text-foreground">Olho “Ocultar valores”:</strong> borra apenas números, valores monetários e gráficos — nunca campos de e-mail ou senha.</p>
           <p><strong className="text-foreground">Dados locais preservados:</strong> todos os seus registros usam as mesmas chaves locais da Central no navegador.</p>
-          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho.</p>
+          <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; o botão “Copiar acesso” copia link + chave juntos — cole só onde confiar.</p>
         </div>
       </Sheet>
     </>
@@ -813,10 +813,12 @@ function ConexoesSheet({
                 <button
                   type="button"
                   onClick={() => handleCopyLink(id as LinkAppKey)}
+                  aria-label={`Copiar acesso ${CONN_KEYS[id].label} (inclui a chave secreta: cole só onde confiar)`}
+                  title="Inclui a chave secreta: cole só onde confiar"
                   className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11.5px] font-semibold text-secondary-foreground cursor-pointer"
                 >
                   {copiedId === id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedId === id ? 'Copiado' : 'Link'}
+                  {copiedId === id ? 'Copiado' : 'Copiar acesso'}
                 </button>
               )}
             </div>
@@ -827,8 +829,9 @@ function ConexoesSheet({
               onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], url: e.target.value } }))}
               aria-label={`URL ${CONN_KEYS[id].label}`}
             />
-            <Input
-              type="password"
+            <SecretInput
+              id={`conn-chave-${id}`}
+              label={`chave secreta ${CONN_KEYS[id].label}`}
               placeholder="Chave secreta da ponte"
               value={values[id].key}
               onChange={(e) => setValues((v) => ({ ...v, [id]: { ...v[id], key: e.target.value } }))}

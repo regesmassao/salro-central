@@ -2,6 +2,13 @@
 
 > Capítulo pronto para o manual dos apps (regra: mudança no app entra no
 > manual na mesma versão). Escrito para leigo, um passo de cada vez.
+> Atualização v3.3.6 (2026-12-31): chave secreta e senha mascaradas
+> com olho — nas Conexões, a chave de cada ponte nasce em bolinhas, com
+> botão **Mostrar/Ocultar** ao lado (toque só para conferir; ao sair do
+> app, mascara sozinho). A senha de login e a senha nova têm o mesmo
+> olho. O botão que copia link + chave agora se chama **Copiar acesso**
+> e avisa: inclui a chave secreta, cole só onde confiar.
+>
 > Atualização v3.3.5 (2026-12-31): ícone novo escuro papel claro —
 > fundo quase preto azulado, árvore Salro em papel claro e a faísca
 > violeta da Central. Se o ícone antigo continuar na tela inicial do
