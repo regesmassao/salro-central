@@ -79,7 +79,7 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
             mesmo asset salro-mark-light.png; emitido no build a partir de
             icones/isotipo-rodape-v3315.b64 (sha256 conferido). */}
         <img
-          src="/salro-central/salro-mark-light.png?v=3.3.16"
+          src="/salro-central/salro-mark-light.png?v=3.3.17"
           alt="Salro"
           className="h-14 w-auto select-none object-contain"
           draggable={false}
@@ -122,7 +122,7 @@ export function SalroFooter({ onGoTab, onOpenConnections }: SalroFooterProps) {
           </button>
         </nav>
         <p className="text-sm text-[#FFFCF5]/85 tabular-nums">
-          Salro Central v3.3.16 · Dados locais preservados
+          Salro Central v3.3.17 · Dados locais preservados
         </p>
         <a
           href="https://salro.com.br/faq/"

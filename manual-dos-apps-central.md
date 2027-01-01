@@ -320,3 +320,11 @@ no meio, atalhos Hoje/Vida/Apps/Conexões no meio e versão v3.3.16
 legível (14px) no meio. Novo: "Ajuda · dúvidas frequentes" (toque de
 44px) abre salro.com.br/faq/. Uso, login, chaves, pontes e dados
 iguais; nada foi apagado nem migrado.
+
+## Central v3.3.17 — aviso opcional de atualização
+Quando sair uma versão nova da Central, um aviso aparece no topo da
+tela: "Tem uma versão nova da Salro Central". Atualizar é grátis e
+seus dados continuam salvos neste aparelho. Você decide: toque em
+"Atualizar agora" ou em "Agora não" — o aviso volta só depois de
+3 dias para aquela versão, e nada muda se esperar. Uso, login, chaves,
+pontes e dados iguais; nada foi apagado nem migrado.
