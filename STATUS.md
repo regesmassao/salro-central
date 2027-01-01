@@ -4,6 +4,28 @@
 > Nunca bloqueia publicar — só evita refazer o que já foi feito.
 
 ## Última entrega
+- **v3.3.17 (2027-01-01) aviso opcional de atualização** — Reges:
+  avisar quem usa versão anterior, sem forçar, linguagem leigo/idoso,
+  dados seguros (igual nos 6 apps). Novo `public/aviso-atualizacao.js`
+  + `public/versao.json`: ao abrir, ao voltar para a aba e a cada
+  30 min busca `./versao.json` sem cache; versão publicada maior =
+  banner no topo (papel #FFFCF5, marinho, violeta #7C5CD6 só detalhe,
+  botões >=52px) "Tem uma versão nova da Salro Central", dados
+  continuam salvos neste aparelho, "Atualizar agora" (recarrega com
+  ?atualizado=<versao>) ou "Agora não" (avisa de novo só depois de
+  3 dias para aquela versão; versão ainda mais nova avisa na hora;
+  dispensa em `salro-aviso-atualizacao-central`). Nunca apaga/migra
+  dado, nunca força; sem internet = silêncio. `index.html` carrega o
+  aviso (defer, relativo p/ subpath); SW guarda o aviso no cache novo
+  `salro-central-v3-3-17` e NÃO cacheia `versao.json`. Versão/cache-bust
+  3.3.17 (package, index, manifest absoluto, rodapé, manual no app +
+  manual-dos-apps-central.md); teste test/aviso-atualizacao.test.js
+  (+ pins antigos). Limite honesto: versão antiga sem este código não
+  mostra o banner desta vez (network-first já traz a nova ao abrir com
+  internet); daqui em diante toda versão futura avisa dentro do app.
+  Dados/login/chaves/pontes/preço intactos. Rollback: reverter merge
+  v3.3.17 (volta v3.3.16). Falta: conferência iPhone do Reges; site
+  Atualizações na mesma entrega (outro agente); Figma.
 - **v3.3.16 (2026-12-31) rodapé centrado, padrão do Manual** — Reges:
   isotipo no MEIO em todos os rodapés. Central saiu do canto (duas
   colunas) para centrado igual ao Manual: isotipo oficial sozinho h-14

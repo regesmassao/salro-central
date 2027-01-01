@@ -51,9 +51,9 @@ test('nenhum console.* em produção (segredo nunca logado)', () => {
   }
 });
 
-test('versão 3.3.16 e cache-bust novos', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.16');
-  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.16/);
-  assert.match(ler('index.html'), /manifest\.webmanifest\?v=3\.3\.16/);
-  assert.match(ler('public/manifest.webmanifest'), /icon-192\.png\?v=3\.3\.16/);
+test('versão 3.3.17 e cache-bust novos', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.17');
+  assert.match(ler('src/components/SalroLogo.tsx'), /Salro Central v3\.3\.17/);
+  assert.match(ler('index.html'), /manifest\.webmanifest\?v=3\.3\.17/);
+  assert.match(ler('public/manifest.webmanifest'), /icon-192\.png\?v=3\.3\.17/);
 });

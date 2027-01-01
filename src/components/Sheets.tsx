@@ -351,11 +351,12 @@ export function AppSheets(props: SheetsProps) {
         onSave={props.onSaveCycle}
       />
 
-      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.16">
+      <Sheet open={openSheet === 'manual'} onClose={onClose} title="Manual da Central" subtitle="Salro Central v3.3.17">
         <div className="space-y-4 text-[14px] leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">Moedas separadas:</strong> iene (¥) e real (R$) nunca são somados nem convertidos automaticamente.</p>
           <p><strong className="text-foreground">Estimativas rotuladas:</strong> despesas anuais previstas, sobra livre e saldo estimado do banco (Yucho) sempre trazem a marca ESTIMATIVA.</p>
           <p><strong className="text-foreground">Olho “Ocultar valores”:</strong> borra apenas números, valores monetários e gráficos — nunca campos de e-mail ou senha.</p>
+          <p><strong className="text-foreground">Versão nova:</strong> quando sair uma versão nova da Central, um aviso aparece no topo da tela. Atualizar é grátis, seus dados continuam salvos neste aparelho e você decide: toque em “Atualizar agora” ou em “Agora não” (o aviso volta só depois de 3 dias, e nada muda se esperar).</p>
           <p><strong className="text-foreground">Dados locais preservados:</strong> todos os seus registros usam as mesmas chaves locais da Central no navegador.</p>
           <p><strong className="text-foreground">Pontes seguras:</strong> links e chaves das suas pontes Google Drive ficam apenas neste aparelho. A chave nasce mascarada (bolinhas), com botão Mostrar/Ocultar ao lado; os quadradinhos ao lado de cada campo copiam e colam só aquele campo (o primeiro copia, o segundo cola) — a chave é como senha, cole só onde confiar. Em Conexões e pontes, a Central importa sozinha a chave já salva em outro app Salro neste aparelho (botão “Importar deste aparelho”), sem mostrar o valor: a confirmação é o selo ✓ na ponte.</p>
         </div>

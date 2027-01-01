@@ -30,10 +30,10 @@ test('frase só no rodapé (fora da tela de entrada)', () => {
   assert.ok(!ler('src/components/AuthGate.tsx').includes('Valorizando cada momento'));
 });
 
-test('versão 3.3.16 em package, SW, manual e STATUS', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.16');
-  assert.ok(ler('public/sw.js').includes('salro-central-v3-3-16'));
-  assert.ok(ler('manual-dos-apps-central.md').includes('Central v3.3.16'));
-  assert.ok(ler('STATUS.md').includes('v3.3.16'));
-  assert.ok(ler('index.html').includes('?v=3.3.16'));
+test('versão 3.3.17 em package, SW, manual e STATUS', () => {
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.17');
+  assert.ok(ler('public/sw.js').includes('salro-central-v3-3-17'));
+  assert.ok(ler('manual-dos-apps-central.md').includes('Central v3.3.17'));
+  assert.ok(ler('STATUS.md').includes('v3.3.17'));
+  assert.ok(ler('index.html').includes('?v=3.3.17'));
 });

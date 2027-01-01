@@ -30,15 +30,15 @@ test('Conexoes importa automatico ao abrir + botao + selo, sem mostrar valor', (
   assert.doesNotMatch(a, /console\./);
 });
 
-test('quadradinhos em todas as pontes, chave mascarada, versao 3.3.16', () => {
+test('quadradinhos em todas as pontes, chave mascarada, versao 3.3.17', () => {
   const a = ler('src/components/Sheets.tsx');
   assert.doesNotMatch(a, /Copiar acesso/);
   assert.match(a, /QuadradinhosCopiarColar rotulo=\{`link/);
   assert.match(a, /Importar deste aparelho/);
   assert.doesNotMatch(a, /id !== 'cen' && values\[id\]\.url/);
   assert.match(a, /<SecretInput/);
-  assert.equal(JSON.parse(ler('package.json')).version, '3.3.16');
-  assert.match(ler('public/sw.js'), /salro-central-v3-3-16/);
-  assert.match(ler('STATUS.md'), /v3\.3\.16/);
+  assert.equal(JSON.parse(ler('package.json')).version, '3.3.17');
+  assert.match(ler('public/sw.js'), /salro-central-v3-3-17/);
+  assert.match(ler('STATUS.md'), /v3\.3\.17/);
   assert.match(ler('manual-dos-apps-central.md'), /Importar deste aparelho/);
 });
